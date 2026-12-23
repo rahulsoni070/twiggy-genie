@@ -1,3 +1,5 @@
+import { user } from "./auth-schema";
+
 import {
   boolean,
   doublePrecision,
@@ -47,3 +49,18 @@ export const dishes = pgTable(
   },
   (table) => [index("dishes_restaurant_idx").on(table.restaurantId)],
 );
+
+export const diet = pgEnum("diet", ["veg", "jain", "eggetarian", "nonveg"]);
+
+export const profiles = pgTable("profiles", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  diet: diet("diet").notNull(),
+  allergens: text("allergens").array().notNull(),
+  city: text("city").notNull(),
+  address: text("address").notNull(),
+  lat: doublePrecision("lat").notNull(),
+  lng: doublePrecision("lng").notNull(),
+  budget: integer("budget").notNull(),
+});
