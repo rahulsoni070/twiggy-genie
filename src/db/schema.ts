@@ -7,8 +7,10 @@ import {
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   real,
   text,
+  timestamp,
 } from "drizzle-orm/pg-core";
 
 export const vegType = pgEnum("veg_type", ["veg", "egg", "nonveg"]);
@@ -64,3 +66,62 @@ export const profiles = pgTable("profiles", {
   lng: doublePrecision("lng").notNull(),
   budget: integer("budget").notNull(),
 });
+
+export const cartItems = pgTable(
+  "cart_items",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    dishId: text("dish_id")
+      .notNull()
+      .references(() => dishes.id),
+    quantity: integer("quantity").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.dishId] })],
+);
+
+export const confirmations = pgTable("confirmations", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  cartKey: text("cart_key").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+});
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    restaurantId: text("restaurant_id")
+      .notNull()
+      .references(() => restaurants.id),
+    total: integer("total").notNull(),
+    address: text("address").notNull(),
+    etaMinutes: integer("eta_minutes").notNull(),
+    placedAt: timestamp("placed_at", { withTimezone: true }).notNull(),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  },
+  (table) => [index("orders_user_idx").on(table.userId)],
+);
+
+export const orderItems = pgTable(
+  "order_items",
+  {
+    orderId: text("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    dishId: text("dish_id")
+      .notNull()
+      .references(() => dishes.id),
+    name: text("name").notNull(),
+    price: integer("price").notNull(),
+    quantity: integer("quantity").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.orderId, table.dishId] })],
+);

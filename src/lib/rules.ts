@@ -40,3 +40,34 @@ const RIDER_SPEED_KMH = 25;
 export function travelMinutes(from: Place, to: Place): number {
   return Math.ceil((distanceKm(from, to) / RIDER_SPEED_KMH) * 60);
 }
+
+export const HIGH_TOTAL = 2000;
+
+export function limitWarning(total: number, budget: number): string | null {
+  if (total > HIGH_TOTAL) return `₹${total} is above the ₹${HIGH_TOTAL} safety limit`;
+  if (total > budget) return `₹${total} is above your budget of ₹${budget}`;
+  return null;
+}
+
+const STAGES = [
+  { status: "DELIVERED", afterSeconds: 300 },
+  { status: "OUT_FOR_DELIVERY", afterSeconds: 180 },
+  { status: "PREPARING", afterSeconds: 90 },
+  { status: "ACCEPTED", afterSeconds: 30 },
+  { status: "PLACED", afterSeconds: 0 },
+] as const;
+
+export type OrderStatus = (typeof STAGES)[number]["status"] | "CANCELLED";
+
+export function orderStatus(
+  order: { placedAt: Date; cancelledAt: Date | null },
+  now: Date,
+): OrderStatus {
+  if (order.cancelledAt) return "CANCELLED";
+  const seconds = (now.getTime() - order.placedAt.getTime()) / 1000;
+  return STAGES.find((stage) => seconds >= stage.afterSeconds)?.status ?? "PLACED";
+}
+
+export function canCancel(status: OrderStatus): boolean {
+  return status === "PLACED" || status === "ACCEPTED";
+}

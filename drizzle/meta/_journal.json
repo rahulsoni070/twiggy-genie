@@ -15,6 +15,13 @@
       "when": 1798028435777,
       "tag": "0001_military_human_fly",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798257622718,
+      "tag": "0002_glorious_obadiah_stane",
+      "breakpoints": true
     }
   ]
 }
