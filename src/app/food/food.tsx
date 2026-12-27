@@ -35,6 +35,8 @@ export function Food({ city, facts, startCuisine }: Props) {
   const [menus, setMenus] = useState<Record<string, Dish[]>>({});
   const [message, setMessage] = useState("");
   const [cartChanges, setCartChanges] = useState(0);
+  // A dish from another restaurant. While it is set, the pop-up is open
+  const [otherDish, setOtherDish] = useState<Dish | null>(null);
 
   // Search again each time the words or the cuisine change
   useEffect(() => {
@@ -83,11 +85,8 @@ export function Food({ city, facts, startCuisine }: Props) {
     }
 
     const { error } = await response.json();
-    const otherRestaurant = error.includes("only one restaurant");
-    if (!otherRestaurant) return setMessage(error);
-    if (confirm("Your cart has food from another restaurant. Empty it and add this dish?")) {
-      await add(dish, true);
-    }
+    if (error.includes("only one restaurant")) setOtherDish(dish);
+    else setMessage(error);
   }
 
   return (
@@ -212,9 +211,43 @@ export function Food({ city, facts, startCuisine }: Props) {
 
       <SidePanel reload={cartChanges} />
 
+      {otherDish && (
+        <dialog
+          ref={(dialog) => {
+            if (dialog && !dialog.open) dialog.showModal();
+          }}
+          onClose={() => setOtherDish(null)}
+          aria-labelledby="new-cart"
+          className="card m-auto w-[min(24rem,90vw)] p-6 text-center text-ink shadow-[0_8px_0_var(--color-ink)] backdrop:bg-ink/60"
+        >
+          <p className="text-6xl">🛒</p>
+          <h2 id="new-cart" className="mt-3 text-2xl">
+            Start a new cart?
+          </h2>
+          <p className="mt-2">
+            Your cart has food from another restaurant. To add {otherDish.name}, we need to empty it
+            first.
+          </p>
+          <div className="mt-6 grid gap-4">
+            <button
+              onClick={() => {
+                setOtherDish(null);
+                add(otherDish, true);
+              }}
+              className="btn btn-red py-3"
+            >
+              Yes, start a new cart
+            </button>
+            <button onClick={() => setOtherDish(null)} className="btn btn-white py-3">
+              No, keep my cart
+            </button>
+          </div>
+        </dialog>
+      )}
+
       <p
         role="status"
-        className={`fixed left-1/2 z-10 w-max max-w-[90vw] max-lg:bottom-24 lg:top-20 -translate-x-1/2 rounded-xl bg-ink px-5 py-3 font-semibold text-haldi transition-opacity ${
+        className={`fixed left-1/2 z-10 w-max max-w-[90vw] -translate-x-1/2 rounded-xl bg-ink px-5 py-3 font-semibold text-haldi transition-opacity max-lg:bottom-24 lg:top-20 ${
           message ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       >
