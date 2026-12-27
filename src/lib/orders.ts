@@ -178,7 +178,7 @@ export async function pastOrders(profile: Profile) {
     .select({ id: orders.id, restaurant: restaurants.name })
     .from(orders)
     .innerJoin(restaurants, eq(orders.restaurantId, restaurants.id))
-    .where(eq(orders.userId, profile.userId))
+    .where(and(eq(orders.userId, profile.userId), isNull(orders.cancelledAt)))
     .orderBy(desc(orders.placedAt))
     .limit(3);
   if (recent.length === 0) return [];
@@ -186,7 +186,7 @@ export async function pastOrders(profile: Profile) {
   const items = await db
     .select()
     .from(orderItems)
-    .where(and(eq(orders.userId, profile.userId), isNull(orders.cancelledAt)))
+    .where(inArray(orderItems.orderId, recent.map((order) => order.id)));
   return recent.map((order) => {
     const dishes = items.filter((item) => item.orderId === order.id);
     const names = dishes.map((d) => `${d.quantity} x ${d.name} (${d.dishId})`).join(", ");
