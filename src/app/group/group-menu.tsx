@@ -1,12 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Tracker } from "../chat/tracker";
+
+type Item = { name: string; quantity: number };
 
 type Group = {
   host: string;
   restaurant: string | null;
-  items: { dish_id: string; name: string; quantity: number }[];
+  items: Item[];
   total: number;
+  order: { status: string; total: number; items: Item[] } | null;
   dishes: { dish_id: string; name: string; price: number; spice_level: number }[];
 };
 
@@ -55,15 +59,34 @@ export function GroupMenu({ code }: { code: string }) {
       <p className="mt-2 mb-6">
         {group.restaurant
           ? `Add what you want from ${group.restaurant}. You see only dishes that are safe for ${group.host}, who checks the bill and orders.`
-          : `${group.host} has already ordered, or has not picked a restaurant yet. Keep this page open.`}
+          : group.order
+            ? `${group.host} ordered for everyone. Follow the food here.`
+            : `${group.host} has not picked a restaurant yet. Keep this page open.`}
       </p>
       {problem}
+
+      {!group.restaurant && group.order && (
+        <section className="card p-5">
+          <h2 className="mb-2 text-2xl">Your group order</h2>
+          {group.order.items.map((item, index) => (
+            <p key={index}>
+              {item.quantity} × {item.name}
+            </p>
+          ))}
+          <p className="mt-2 font-display text-xl font-bold">Total ₹{group.order.total}</p>
+          {group.order.status === "CANCELLED" ? (
+            <p className="mt-2 font-semibold text-chilli">{group.host} cancelled this order.</p>
+          ) : (
+            <Tracker status={group.order.status} />
+          )}
+        </section>
+      )}
 
       {group.items.length > 0 && (
         <section className="bill mb-6" aria-live="polite">
           <h2 className="mb-2 text-2xl">In the cart</h2>
-          {group.items.map((item) => (
-            <p key={item.dish_id}>
+          {group.items.map((item, index) => (
+            <p key={index}>
               {item.quantity} × {item.name}
             </p>
           ))}

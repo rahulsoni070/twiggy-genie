@@ -22,7 +22,7 @@ Genie shows each tool it uses, and the cart updates on the right (on a phone, ta
 
 **Order food:** search, use the filters, open a full menu, and order with buttons. **Profile > My orders** shows your last 50 orders. Dishes you can't eat are grey, with the reason.
 
-**Order with friends:** add a dish, click **Order with friends** in the cart, and open the link in another browser. Friends need no account. They add dishes, and only you can order.
+**Order with friends:** add a dish, click **Order with friends** in the cart, and open the link in another browser. Friends need no account. They add dishes, only you can order, and everyone can follow the food.
 
 ## Connect your own AI app
 

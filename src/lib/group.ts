@@ -3,7 +3,8 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { user } from "@/db/auth-schema";
 import { viewCart } from "@/lib/cart";
-import { getMenu, type Profile } from "@/lib/catalog";
+import { getMenu } from "@/lib/catalog";
+import { listOrders } from "@/lib/orders";
 import { ShopError } from "@/lib/rules";
 import { getProfile } from "@/lib/session";
 
@@ -20,7 +21,8 @@ export function makeCode(hostId: string) {
   return `${text}.${sign(text)}`;
 }
 
-export async function findHost(code: string): Promise<Profile> {
+// Checks a code. Returns the host, and the time when the link was made
+export async function openCode(code: string) {
   const [hostId, closes, signature = ""] = code.split(".");
   const right = Buffer.from(sign(`${hostId}.${closes}`));
   const given = Buffer.from(signature);
@@ -32,12 +34,17 @@ export async function findHost(code: string): Promise<Profile> {
   }
   const host = await getProfile(hostId);
   if (!host) throw new ShopError("This group order does not exist.");
-  return host;
+  return { host, since: Number(closes) - OPEN_FOR };
 }
 
-// What friends see: the shared cart, and the dishes that are safe for the host
-export async function showGroup(host: Profile) {
+type Opened = Awaited<ReturnType<typeof openCode>>;
+
+// What friends see: the shared cart, the dishes that are safe for the host,
+// and the order that the host placed after making the link
+export async function showGroup({ host, since }: Opened) {
   const cart = await viewCart(host);
+  const [latest] = await listOrders(host);
+  const isOurs = latest !== undefined && Date.parse(latest.placed_at) > since;
   const [{ name }] = await db
     .select({ name: user.name })
     .from(user)
@@ -48,6 +55,13 @@ export async function showGroup(host: Profile) {
     restaurant: cart.restaurant?.name ?? null,
     items: cart.items,
     total: cart.total,
+    order: isOurs
+      ? {
+          status: latest.status,
+          total: latest.total,
+          items: latest.items.map((item) => ({ name: item.name, quantity: item.quantity })),
+        }
+      : null,
     dishes: menu?.dishes.filter((dish) => dish.blocked_reason === null) ?? [],
   };
 }
