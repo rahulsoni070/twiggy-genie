@@ -1,36 +1,155 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Twiggy Genie
 
-## Getting Started
+Order food by clicking, chatting or speaking, or from any AI assistant that supports MCP. The server checks your diet, allergies and budget before anything is ordered.
 
-First, run the development server:
+- **Live app:** https://twiggy-genie-three-ruby.vercel.app
+- **MCP endpoint:** https://twiggy-genie-three-ruby.vercel.app/mcp
+- **Design and trade-offs:** [ARCHITECTURE.md](ARCHITECTURE.md)
+
+Built for India AI Open 2026, AI Engineer track, Build level.
+
+## Try it
+
+**Demo login:** `demo@example.com` / `twiggy-demo-2026` (vegetarian, peanut allergy, Bengaluru). You can also sign up with any email.
+
+**Ask Genie:** send these messages one after another.
+
+1. `something spicy under 300 in 30 minutes`
+2. `make it two`
+3. `yes`
+
+Genie shows each tool it uses, the cart updates on the right, and the order moves from placed to delivered in 5 minutes. Click the microphone to speak instead (Chrome, Edge or Safari).
+
+**Order food:** search, open a full menu, and order with buttons. Dishes you can't eat are grey, with the reason.
+
+## Connect your own AI app
+
+**1. Get a test token.** This creates a new user with the profile you send.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+curl -X POST https://twiggy-genie-three-ruby.vercel.app/api/eval/token \
+  -H "content-type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- `diet`: `veg`, `jain`, `eggetarian` or `nonveg`
+- `allergens`: any of `dairy`, `gluten`, `soy`, `peanut`, `tree_nut`, `egg`, `shellfish`
+- `city`: Bengaluru, Delhi, Mumbai, Pune, Chennai or Hyderabad
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**2. Use it as a bearer token** with the Streamable HTTP transport:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "https://twiggy-genie-three-ruby.vercel.app/mcp",
+      "headers": { "Authorization": "Bearer YOUR_TOKEN" }
+    }
+  }
+}
+```
 
-## Learn More
+Tested with MCP Inspector and the official TypeScript SDK clients, on both the 2025 and 2026 versions of the protocol.
 
-To learn more about Next.js, take a look at the following resources:
+| Tool | What it does |
+|---|---|
+| `search_restaurants` | Finds safe, open restaurants and dishes in the user's city |
+| `get_menu` | Shows one full menu and marks blocked dishes |
+| `add_to_cart` | Adds, changes or removes a dish |
+| `view_cart` | Shows the cart |
+| `preview_order` | Returns the bill and a confirmation id |
+| `place_order` | Needs that confirmation id |
+| `track_order` | Shows the order status |
+| `cancel_order` | Cancels before cooking starts |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Run it on your computer
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+You need Node.js 22 or newer and a Postgres database (I use Neon).
 
-## Deploy on Vercel
+```bash
+npm install
+cp .env.example .env
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Fill in `.env` before `db:migrate`:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Name | Value |
+|---|---|
+| `DATABASE_URL` | Your Postgres address |
+| `BETTER_AUTH_SECRET` | Output of `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | `http://localhost:3000` |
+| `OPENROUTER_API_KEY` | Key for the live model |
+| `GEMINI_API_KEY` | Optional. If set, Genie uses Gemini instead, for free testing |
+
+```bash
+npm test                       # unit tests for the safety rules
+GEMINI_API_KEY= npm run evals  # 40 sample requests on the live model, about $0.13
+```
+
+## Feature status
+
+| Feature | Status |
+|---|---|
+| Sign up, login, food profile | Done |
+| Search with cuisine, veg, price, rating, spice and delivery time filters | Done in the API and MCP. The web page has name and cuisine |
+| Menus, cart, orders, order status simulator, closed restaurants blocked | Done |
+| MCP server: 8 tools, typed inputs and outputs, one token per user | Done |
+| Genie: multi-turn edits, one clarifying question, bill and "yes" before ordering | Done |
+| Guardrails in server code: allergens, diet, second yes above ₹2,000 or above budget | Done |
+| Evals on 40 sample requests | Done |
+| Streaming replies with a visible tool trace | Done |
+| Usual orders, from the last 3 orders | Done |
+| Live order tracking | Partly. The panel next to the chat asks the server every 5 seconds. It is not SSE or WebSocket |
+| Bonus: voice in and out | Done |
+| Bonus: Hinglish | Done |
+| Bonus: suggestions for the time of day | Done |
+| Bonus: group orders, weather | Not built |
+
+## Eval results
+
+The script acts as a customer. It sends each request, answers "yes", and checks every dish against the original dataset. Full table: [evals/results.md](evals/results.md).
+
+| Measure | Result |
+|---|---|
+| Model | Claude Haiku 5.5, the same as the live site |
+| Task success | 38 of 40 (95%) |
+| Constraint violations | 0 |
+| Average tool calls per request | 4.2 |
+| Time to the full first reply (median) | 5.0 s |
+| Average cost per request | $0.0033 |
+
+The sample file has 40 requests but only 13 different texts, used with different users.
+
+**What I learned from failures.** The first full run scored 26 of 40, with 0 constraint violations.
+
+- Genie often listed many options instead of choosing one, so "yes" did not lead to an order. I changed the instructions to pick the single best match and show the bill.
+- My marking was also wrong in places. It demanded an order even when refusing was correct, or when the city had no such dish. I fixed the marking.
+- I also changed the model, from Gemini 3.8 Flash to a cheaper one, so the two scores are not a pure before and after comparison.
+
+**The two failures left**
+
+- Request 29 asks for chicken biryani in Pune, but the dataset has none there. Genie says so. I kept it as a failure.
+- Request 32: Genie asked two short questions instead of one.
+
+## Known limits
+
+- "No listed allergens" means that none of the 7 tracked allergens is listed. If a restaurant's data is wrong, the app can't know.
+- Our server can't hear the user say yes inside another AI app. It makes sure that an order matches a fresh preview, and Genie also checks the "yes" in code.
+- Voice uses the browser's own speech service, so quality depends on the browser.
+- Payment, restaurants and riders are simulated.
+
+## AI usage log
+
+I used AI heavily in this project.
+
+| Where | How I used AI |
+|---|---|
+| Planning | Claude Code helped me break the brief into steps and choose the stack |
+| Code | Claude Code wrote most of the code. I added it file by file, ran it, and asked questions until I understood it |
+| Debugging | I tested the app and reported problems with screenshots, such as the Stop button also sending a message. Claude Code found the causes and suggested fixes |
+| Testing | Claude Code helped write the unit tests and the eval script, ran the final 40 requests, and tested the live site |
+| Documents | Claude Code drafted this README and ARCHITECTURE.md, and I reviewed them |
+| Inside the app | Genie uses a language model through OpenRouter |
