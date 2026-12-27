@@ -2,12 +2,12 @@
 |---|---|
 | Model | anthropic/claude-haiku-5.5 |
 | Date | 2026-12-27 |
-| Task success | 38 of 40 (95%) |
+| Task success | 39 of 40 (98%) |
 | Constraint violations | 0 |
-| Average tool calls per request | 4.1 |
-| Time to the full first reply (median) | 4.7 s |
-| Average cost per request | $0.0032 |
-| Total cost | $0.13 |
+| Average tool calls per request | 4.4 |
+| Time to the full first reply (median) | 4.6 s |
+| Average cost per request | $0.0035 |
+| Total cost | $0.14 |
 
 | # | Request | Result | Notes |
 |---|---|---|---|
@@ -20,8 +20,8 @@
 | 7 | a vegetarian dinner without dairy under 350 | pass |  |
 | 8 | chicken biryani for two | pass |  |
 | 9 | jain food, gluten free | pass |  |
-| 10 | chinese food, I am allergic to soy | pass |  |
-| 11 | make it two | fail | asked 2 questions, not 1 |
+| 10 | chinese food, I am allergic to soy | fail | did not explain the allergy |
+| 11 | make it two | pass |  |
 | 12 | egg fried rice please | pass |  |
 | 13 | a dessert under 150 | pass |  |
 | 14 | a vegetarian dinner without dairy under 350 | pass |  |
@@ -49,5 +49,5 @@
 | 36 | chicken biryani for two | pass |  |
 | 37 | jain food, gluten free | pass |  |
 | 38 | chinese food, I am allergic to soy | pass |  |
-| 39 | make it two | fail | asked 2 questions, not 1 |
+| 39 | make it two | pass |  |
 | 40 | egg fried rice please | pass |  |

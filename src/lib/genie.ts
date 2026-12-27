@@ -5,9 +5,10 @@ import type { Profile } from "@/lib/catalog";
 import { createServer } from "@/lib/mcp";
 import { model } from "@/lib/model";
 import { pastOrders } from "@/lib/orders";
+import { weatherNow } from "@/lib/weather";
 import { whyNotPlace } from "@/lib/yes";
 
-function instructions(profile: Profile, past: string[]) {
+function instructions(profile: Profile, past: string[], weather: string | null) {
   const now = new Date().toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
     weekday: "long",
@@ -19,13 +20,14 @@ function instructions(profile: Profile, past: string[]) {
 
 THE USER
 City: ${profile.city}. Diet: ${profile.diet}. Allergies: ${profile.allergens.join(", ") || "none"}. Budget per order: ₹${profile.budget}.
-Time now: ${now}.
+Time now: ${now}. Weather now: ${weather ?? "unknown"}.
 Past orders, newest first: ${past.join(" | ") || "none"}.
 
 ASK OR ACT
-- If the message gives anything to search for (a dish, cuisine, taste, diet, meal, price, time or restaurant), act: search first, don't ask.
-- If it gives nothing to search for ("something nice", or "make it two" with an empty cart), reply with exactly ONE short question and nothing else. Use one question mark, and call no search or cart tools. You may put two or three ideas that suit the time of day inside that question.
+- If the message gives anything to search for (a dish, cuisine, taste, diet, meal, price, time, weather or restaurant), act: search first, don't ask.
+- If it gives nothing to search for ("something nice", or "make it two" with an empty cart), reply with exactly ONE short question and nothing else. Use one question mark, and call no search or cart tools. You may put two or three ideas that suit the time of day and the weather inside that question.
 - If they ask for their usual, use the past orders.
+- If they want something for this weather, act: when it rains or is below 22°C, choose something hot and cooked. Above 30°C, choose something light or a cold dessert. Say in a few words why it suits.
 
 ORDERING
 1. Search with the user's limits, and use at most 3 searches. "Under 300" means the total of the whole order must be under ₹300. "Spicy" means min_spice 3. "Light" means low spice and a healthy or simple dish.
@@ -57,9 +59,11 @@ export async function createGenie(profile: Profile) {
     },
   });
 
+  const [past, weather] = await Promise.all([pastOrders(profile), weatherNow(profile)]);
+
   return new ToolLoopAgent({
     model,
-    instructions: instructions(profile, await pastOrders(profile)),
+    instructions: instructions(profile, past, weather),
     tools: await client.tools(),
     stopWhen: isStepCount(12),
     toolApproval: ({ toolCall, messages }) => {

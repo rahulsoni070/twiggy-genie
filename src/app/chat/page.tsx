@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getProfile, getUser } from "@/lib/session";
+import { weatherNow } from "@/lib/weather";
 import { Nav } from "../nav";
 import { NoProfile } from "../no-profile";
 import { Chat } from "./chat";
@@ -22,5 +23,6 @@ async function ChatForUser() {
   const profile = await getProfile(user.id);
   if (!profile) return <NoProfile />;
 
-  return <Chat name={user.name} />;
+  const weather = await weatherNow(profile);
+  return <Chat name={user.name} weather={weather && `${weather} in ${profile.city}`} />;
 }

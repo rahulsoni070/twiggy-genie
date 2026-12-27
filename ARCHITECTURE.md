@@ -26,6 +26,8 @@ There is one copy of the shop logic. The buttons, Genie and outside AI apps all 
 | `src/lib/mcp.ts` | The 8 MCP tools |
 | `src/lib/genie.ts` | The agent and its instructions |
 | `src/lib/yes.ts` | Checks that the user really said yes |
+| `src/lib/group.ts` | Signed links for group orders |
+| `src/lib/weather.ts` | The weather now, from Open-Meteo |
 | `src/app/food` | Order page with buttons |
 | `src/app/chat` | Chat, voice, cart and tracking |
 | `src/app/orders` | My orders page, and the order list that every page uses |
@@ -93,6 +95,7 @@ erDiagram
 | AI pretends to be another user | The user comes from the token, never from the tool input |
 | Database errors shown to the AI | Replaced with a general message |
 | A database connection dies | Time limits, and a page with a "Try again" button |
+| A friend with a group link | Can only add dishes that are safe for the host. The link is signed, closes after 2 hours, and can never order |
 
 ## How Genie decides to ask or act
 
@@ -112,12 +115,13 @@ This choice is made by the model, guided by the instructions. Safety never depen
 | A new MCP server for each request | No shared state between users | A small cost per request |
 | Bearer tokens, not OAuth | The brief asks for a test token | Users paste a token by hand |
 | Voice from the browser | Free, and spoken words follow the same path as typed ones | Quality differs between browsers |
-| Low-cost model | About $0.003 per request and 95% in the evals | Sometimes asks two questions |
+| Group links are signed, not saved in the database | No extra table, and nobody can invent a link | A link can not be closed early |
+| Low-cost model | About $0.003 per request and 98% in the evals | Sometimes asks two questions |
 | Straight-line distance at 25 km/h | No maps service needed | Not real traffic time |
 
 ## What I would do next
 
 1. OAuth login, so AI apps can connect without a pasted token.
-2. Suggestions that also look at the weather.
-3. Group orders with a shared link.
+2. Names on each dish in a group order.
+3. A way to close a group link early.
 4. More varied evals, because the sample file has only 13 different texts.

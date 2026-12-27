@@ -14,7 +14,10 @@ const IDEAS = [
   { icon: "⭐", text: "Order my usual" },
 ];
 
-export function Chat({ name }: { name: string }) {
+type Props = { name: string; weather: string | null };
+
+export function Chat({ name, weather }: Props) {
+  const ideas = weather ? [...IDEAS, { icon: "🌦️", text: "Something for this weather" }] : IDEAS;
   const [text, setText] = useState("");
   const [slow, setSlow] = useState(false);
   const [voiceProblem, setVoiceProblem] = useState("");
@@ -96,8 +99,9 @@ export function Chat({ name }: { name: string }) {
             <div className="py-6">
               <p className="text-7xl">🧞</p>
               <h1 className="mt-4 text-4xl">Hi {name}! What would you like to eat?</h1>
-              <div className="mt-6 grid gap-4 sm:grid-cols-3">
-                {IDEAS.map((idea) => (
+              {weather && <p className="mt-2 text-lg">It is {weather} right now.</p>}
+              <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {ideas.map((idea) => (
                   <button
                     key={idea.text}
                     onClick={() => send(idea.text)}

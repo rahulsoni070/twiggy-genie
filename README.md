@@ -22,6 +22,8 @@ Genie shows each tool it uses, and the cart updates on the right (on a phone, ta
 
 **Order food:** search, use the filters, open a full menu, and order with buttons. **Profile > My orders** shows your last 50 orders. Dishes you can't eat are grey, with the reason.
 
+**Order with friends:** add a dish, click **Order with friends** in the cart, and open the link in another browser. Friends need no account. They add dishes, and only you can order.
+
 ## Connect your own AI app
 
 **1. Get a test token.** This creates a new user with the profile you send.
@@ -106,8 +108,8 @@ GEMINI_API_KEY= npm run evals  # 40 sample requests on the live model, about $0.
 | My orders page, order numbers, day and night colours, phone layout | Done |
 | Bonus: voice in and out | Done |
 | Bonus: Hinglish | Done |
-| Bonus: suggestions for the time of day | Done |
-| Bonus: group orders, weather | Not built |
+| Bonus: suggestions for the time of day and the weather | Done. The weather comes from Open-Meteo |
+| Bonus: group orders from a shared link | Done. Friends need no account, and only the host can order |
 
 ## Eval results
 
@@ -116,11 +118,11 @@ The script acts as a customer. It sends each request, answers "yes", and checks 
 | Measure | Result |
 |---|---|
 | Model | Claude Haiku 5.5, the same as the live site |
-| Task success | 38 of 40 (95%) |
+| Task success | 39 of 40 (98%) |
 | Constraint violations | 0 |
-| Average tool calls per request | 4.1 |
-| Time to the full first reply (median) | 4.7 s |
-| Average cost per request | $0.0032 |
+| Average tool calls per request | 4.4 |
+| Time to the full first reply (median) | 4.6 s |
+| Average cost per request | $0.0035 |
 
 The sample file has 40 requests but only 13 different texts, used with different users.
 
@@ -130,10 +132,10 @@ The sample file has 40 requests but only 13 different texts, used with different
 - My marking was also wrong in places. It demanded an order even when refusing was correct, or when the city had no such dish. I fixed the marking.
 - I also changed the model, from Gemini 3.8 Flash to a cheaper one, so the two scores are not a pure before and after comparison.
 
-**The two failures left**
+**The failure left**
 
-- Requests 11 and 39 say only "make it two" with an empty cart. Genie asked what to order, and then added its ideas as a second question. Nothing was ordered, so it was safe, but the brief asks for one question.
-- An earlier run on the same model also scored 38, but requests 29 and 32 failed. The model does not answer the same way each time, so the score can move a little.
+- Request 10 asks for Chinese food with a soy allergy. Genie said that it found no open vegetarian Chinese restaurant in Hyderabad and offered other cuisines, but it did not mention the soy allergy.
+- Two earlier runs on the same model scored 38, with different failures each time. The model does not answer the same way each time, so the score can move a little.
 
 ## Known limits
 

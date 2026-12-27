@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { InviteButton } from "../group/invite-button";
 import { OrderList, useOrders, type Order } from "../orders/order-list";
 
 type Cart = {
@@ -40,6 +41,7 @@ export function SidePanel({ reload, onOrder }: Props) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(""); // what we are waiting for, such as "review"
   const [open, setOpen] = useState(false); // only for phones and tablets
+  const [sharing, setSharing] = useState(false); // friends can add dishes too
   const changes = useRef<Record<string, number>>({}); // quantities the server doesn't have yet
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const queue = useRef(Promise.resolve());
@@ -51,6 +53,18 @@ export function SidePanel({ reload, onOrder }: Props) {
       setAskAgain(false);
     });
   }, [reload]);
+
+  // While friends add dishes, load the cart every 4 seconds, after our own saves
+  useEffect(() => {
+    if (!sharing || bill) return;
+    const timer = setInterval(() => {
+      queue.current = queue.current.then(async () => {
+        const latest = await load<Cart>("/api/cart");
+        if (latest && Object.keys(changes.current).length === 0) setCart(latest);
+      });
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [sharing, bill]);
 
   // Tells the chat about the newest order, so it can show live news
   const newest = orders?.[0];
@@ -116,6 +130,7 @@ export function SidePanel({ reload, onOrder }: Props) {
       confirmation_id: bill.confirmation_id,
       confirmed_over_limit: askAgain,
     });
+    if (!placed) setCart(await load<Cart>("/api/cart")); // a friend may have changed it
     if (placed) {
       setCart(null);
       await loadOrders();
@@ -197,6 +212,7 @@ export function SidePanel({ reload, onOrder }: Props) {
                 <span>₹{cart.total}</span>
               </p>
               <p>Arrives in about {cart.eta_minutes} minutes</p>
+              {!bill && <InviteButton onInvite={() => setSharing(true)} />}
               {cart.warning && <p className="font-semibold text-chilli">{cart.warning}</p>}
 
               {!bill ? (
