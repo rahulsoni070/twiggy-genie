@@ -24,5 +24,13 @@ async function ChatForUser() {
   if (!profile) return <NoProfile />;
 
   const weather = await weatherNow(profile);
-  return <Chat name={user.name} weather={weather && `${weather} in ${profile.city}`} />;
+  // A new city, diet or allergy starts a new chat, so old answers never confuse Genie
+  const facts = [profile.city, profile.diet, ...profile.allergens].join();
+  return (
+    <Chat
+      key={facts}
+      name={user.name}
+      weather={weather && `${weather} in ${profile.city}`}
+    />
+  );
 }

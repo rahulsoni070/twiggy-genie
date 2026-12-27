@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeButton } from "./theme-button";
+import { WeatherBadge } from "./weather-badge";
 
 const LINKS = [
   { href: "/food", label: "Order food" },
@@ -21,6 +22,7 @@ export function Nav() {
           🧞 <span className="max-sm:sr-only">Twiggy Genie</span>
         </Link>
         <nav className="flex items-center gap-1">
+          <WeatherBadge />
           {LINKS.map(({ href, label }) => (
             <Link
               key={href}

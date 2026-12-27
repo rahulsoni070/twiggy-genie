@@ -169,6 +169,15 @@ export function Chat({ name, weather }: Props) {
           <div ref={bottom} />
         </div>
 
+        {messages.length > 0 && !busy && (
+          <button
+            onClick={() => setMessages([])}
+            className="mb-2 self-start text-sm font-semibold underline hover:text-chilli"
+          >
+            Start a new chat
+          </button>
+        )}
+
         {speaking && (
           <div className="mb-3 flex items-center gap-3 rounded-2xl bg-ink px-4 py-2 text-white">
             <VoiceBars />
