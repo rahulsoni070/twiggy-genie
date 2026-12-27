@@ -1,18 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 
 const inputStyle = "w-full rounded-lg border border-gray-400 bg-transparent p-3";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [isNew, setIsNew] = useState(true);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setLoading(true);
@@ -34,7 +32,7 @@ export default function LoginPage() {
       setError(result.error.message ?? "Something went wrong. Try again.");
       return;
     }
-    router.push("/profile");
+    window.location.href = isNew ? "/profile" : "/food";
   }
 
   return (

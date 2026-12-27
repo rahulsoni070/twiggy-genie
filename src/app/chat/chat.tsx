@@ -2,8 +2,8 @@
 
 import { useChat } from "@ai-sdk/react";
 import { getToolName, isToolUIPart } from "ai";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { Nav } from "../nav";
 import { SidePanel } from "./side-panel";
 import { ToolStep } from "./tool-step";
 
@@ -15,7 +15,8 @@ const IDEAS = [
 
 export function Chat({ name, facts }: { name: string; facts: string[] }) {
   const [text, setText] = useState("");
-  const { messages, sendMessage, status, stop, error } = useChat();
+  const [slow, setSlow] = useState(false);
+  const { messages, setMessages, sendMessage, regenerate, status, stop, error } = useChat();
   const bottom = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
 
@@ -23,10 +24,34 @@ export function Chat({ name, facts }: { name: string; facts: string[] }) {
     bottom.current?.scrollIntoView({ block: "end" });
   }, [messages, status]);
 
+  // If Genie needs more than 15 seconds, tell the user what they can do
+  useEffect(() => {
+    if (!busy) return;
+    const timer = setTimeout(() => setSlow(true), 15_000);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [busy]);
+
+  // The last message, if Genie has not answered it
+  const unanswered = messages.at(-1)?.role === "user" ? messages.at(-1) : undefined;
+
   function send(message: string) {
     if (busy || !message.trim()) return;
+    // A new message replaces an unanswered one, so Genie never reads both as one
+    if (unanswered) setMessages(messages.slice(0, -1));
     sendMessage({ text: message });
     setText("");
+  }
+
+  // Stops Genie. A message without an answer goes back into the text box
+  function cancel() {
+    stop();
+    if (!unanswered) return;
+    const old = unanswered.parts.map((part) => (part.type === "text" ? part.text : "")).join("");
+    setMessages(messages.slice(0, -1));
+    setText((typed) => typed || old);
   }
 
   // The side panel loads again each time a tool finishes
@@ -43,16 +68,14 @@ export function Chat({ name, facts }: { name: string; facts: string[] }) {
     !JSON.stringify(lastTool.output ?? "").includes("order_id");
 
   return (
-    <div className="mx-auto grid h-dvh w-full max-w-6xl md:grid-cols-[1fr_320px]">
-      <main className="flex min-h-0 flex-col p-4">
-        <header className="flex items-center justify-between border-b border-gray-500/30 pb-3">
+    <div className="mx-auto grid h-dvh w-full max-w-6xl grid-rows-[1fr_auto] md:grid-cols-[1fr_320px] md:grid-rows-1">
+      <main className="flex min-h-0 min-w-0 flex-col p-4">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-500/30 pb-3">
           <div>
             <h1 className="text-xl font-bold">Twiggy Genie</h1>
             <p className="text-sm opacity-70">{facts.join(" · ")}</p>
           </div>
-          <Link href="/profile" className="text-sm underline">
-            Profile
-          </Link>
+          <Nav />
         </header>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto py-4" aria-live="polite">
@@ -91,9 +114,19 @@ export function Chat({ name, facts }: { name: string; facts: string[] }) {
           ))}
 
           {status === "submitted" && <p className="animate-pulse opacity-70">Genie is thinking...</p>}
+          {slow && (
+            <p className="text-sm text-amber-600">
+              This is taking longer than usual. You can wait, or press Stop and try again.
+            </p>
+          )}
           {error && (
             <p role="alert" className="text-red-500">
-              {error.message || "Something went wrong. Please try again."}
+              {/fetch|network|load failed/i.test(error.message)
+                ? "The connection was lost."
+                : error.message || "Something went wrong."}{" "}
+              <button onClick={() => regenerate()} className="underline">
+                Try again
+              </button>
             </p>
           )}
           {waitingForYes && (
@@ -122,12 +155,15 @@ export function Chat({ name, facts }: { name: string; facts: string[] }) {
             placeholder="Tell Genie what you want to eat"
             className="min-w-0 flex-1 rounded-full border border-gray-500/50 bg-transparent px-4 py-3"
           />
+          {/* The keys make React build a new button. Without them, one click on Stop also sends */}
           {busy ? (
-            <button type="button" onClick={stop} className="rounded-full border px-5">
+            <button key="stop" type="button" onClick={cancel} className="rounded-full border px-5">
               Stop
             </button>
           ) : (
-            <button className="rounded-full bg-orange-600 px-5 font-semibold text-white">Send</button>
+            <button key="send" className="rounded-full bg-orange-600 px-5 font-semibold text-white">
+              Send
+            </button>
           )}
         </form>
       </main>

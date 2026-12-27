@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { profiles } from "@/db/schema";
@@ -25,5 +26,6 @@ export async function saveProfile(form: FormData) {
     .values({ userId: user.id, ...values })
     .onConflictDoUpdate({ target: profiles.userId, set: values });
 
-    redirect("/chat");
+    revalidatePath("/", "layout");
+    redirect("/food");
 }
