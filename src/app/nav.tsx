@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ThemeButton } from "./theme-button";
 
 const LINKS = [
   { href: "/food", label: "Order food" },
@@ -19,19 +20,20 @@ export function Nav() {
         <Link href="/" className="font-display text-xl font-extrabold">
           🧞 <span className="max-sm:sr-only">Twiggy Genie</span>
         </Link>
-        <nav className="flex gap-1">
+        <nav className="flex items-center gap-1">
           {LINKS.map(({ href, label }) => (
             <Link
               key={href}
               href={href}
               aria-current={path === href ? "page" : undefined}
-              className={`rounded-xl px-3 py-1.5 font-semibold transition-colors sm:px-4 ${
+              className={`rounded-xl px-2 py-1.5 font-semibold transition-colors max-[380px]:text-sm sm:px-4 ${
                 path === href ? "bg-ink text-haldi" : "hover:bg-white"
               }`}
             >
               {label}
             </Link>
           ))}
+          <ThemeButton />
         </nav>
       </div>
     </header>

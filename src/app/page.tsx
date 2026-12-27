@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getUser } from "@/lib/session";
 import { CUISINE_STYLES } from "./cuisines";
+import { ThemeButton } from "./theme-button";
 
 const GITHUB = "https://github.com/rahulsoni070/twiggy-genie";
 
@@ -87,9 +88,10 @@ export default function Home() {
         <div className="mx-auto max-w-7xl px-4 pb-20">
           <header className="flex items-center justify-between py-4">
             <p className="font-display text-xl font-extrabold">
-              🧞 <span className="max-[380px]:sr-only">Twiggy Genie</span>
+              🧞 <span className="max-[440px]:sr-only">Twiggy Genie</span>
             </p>
-            <div className="flex min-h-11 gap-3 whitespace-nowrap">
+            <div className="flex min-h-11 items-center gap-3 whitespace-nowrap">
+              <ThemeButton />
               <Suspense>
                 <AccountButtons />
               </Suspense>
