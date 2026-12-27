@@ -12,8 +12,7 @@ export function InviteButton({ onInvite }: { onInvite: () => void }) {
     const response = await fetch("/api/group", { method: "POST" }).catch(() => null);
     if (!response?.ok) return setNote("Could not make a link. Please try again.");
 
-    const { code } = await response.json();
-    const url = `${window.location.origin}/group?code=${code}`;
+    const { link: url } = await response.json();
     setLink(url);
     onInvite();
     const copied = await navigator.clipboard.writeText(url).then(
