@@ -1,4 +1,4 @@
-import { createAgentUIStreamResponse } from "ai";
+import { createAgentUIStreamResponse, isToolUIPart, type UIMessage } from "ai";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { chatUsage } from "@/db/schema";
@@ -21,6 +21,18 @@ async function countMessage(userId: string) {
   return usage.messages;
 }
 
+
+function withoutUnfinishedTools(messages: UIMessage[]) {
+  return messages
+    .map((message) => ({
+      ...message,
+      parts: message.parts.filter(
+        (part) => !isToolUIPart(part) || part.state.startsWith("output-"),
+      ),
+    }))
+    .filter((message) => message.parts.some((part) => part.type !== "step-start"));
+}
+
 export async function POST(request: Request) {
   const user = await getUser();
   if (!user) return new Response("Please log in.", { status: 401 });
@@ -37,7 +49,7 @@ export async function POST(request: Request) {
 
   return createAgentUIStreamResponse({
     agent: await createGenie(profile),
-    uiMessages: body.messages,
+    uiMessages: withoutUnfinishedTools(body.messages),
     abortSignal: request.signal,
     onError: (error) => {
       console.error(error);

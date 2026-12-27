@@ -4,6 +4,7 @@ import { useChat } from "@ai-sdk/react";
 import { getToolName, isToolUIPart } from "ai";
 import { useEffect, useRef, useState } from "react";
 import { Nav } from "../nav";
+import { MicButton, speak, stopSpeaking } from "./mic-button";
 import { SidePanel } from "./side-panel";
 import { ToolStep } from "./tool-step";
 
@@ -16,7 +17,15 @@ const IDEAS = [
 export function Chat({ name, facts }: { name: string; facts: string[] }) {
   const [text, setText] = useState("");
   const [slow, setSlow] = useState(false);
-  const { messages, setMessages, sendMessage, regenerate, status, stop, error } = useChat();
+  const [voiceProblem, setVoiceProblem] = useState("");
+  const usedVoice = useRef(false);
+  const { messages, setMessages, sendMessage, regenerate, status, stop, error } = useChat({
+    // If the user spoke, Genie answers aloud too
+    onFinish: ({ message, isAbort, isError }) => {
+      if (!usedVoice.current || isAbort || isError) return;
+      speak(message.parts.map((part) => (part.type === "text" ? part.text : "")).join(" "));
+    },
+  });
   const bottom = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
 
@@ -37,8 +46,10 @@ export function Chat({ name, facts }: { name: string; facts: string[] }) {
   // The last message, if Genie has not answered it
   const unanswered = messages.at(-1)?.role === "user" ? messages.at(-1) : undefined;
 
-  function send(message: string) {
+  function send(message: string, byVoice = false) {
     if (busy || !message.trim()) return;
+    usedVoice.current = byVoice;
+    stopSpeaking();
     // A new message replaces an unanswered one, so Genie never reads both as one
     if (unanswered) setMessages(messages.slice(0, -1));
     sendMessage({ text: message });
@@ -137,6 +148,11 @@ export function Chat({ name, facts }: { name: string; facts: string[] }) {
               Yes
             </button>
           )}
+          {voiceProblem && (
+            <p role="alert" className="text-sm text-amber-600">
+              {voiceProblem}
+            </p>
+          )}
           <div ref={bottom} />
         </div>
 
@@ -154,6 +170,11 @@ export function Chat({ name, facts }: { name: string; facts: string[] }) {
             aria-label="Message to Genie"
             placeholder="Tell Genie what you want to eat"
             className="min-w-0 flex-1 rounded-full border border-gray-500/50 bg-transparent px-4 py-3"
+          />
+          <MicButton
+            disabled={busy}
+            onText={(spoken) => send(spoken, true)}
+            onProblem={setVoiceProblem}
           />
           {/* The keys make React build a new button. Without them, one click on Stop also sends */}
           {busy ? (
