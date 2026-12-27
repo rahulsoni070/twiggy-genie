@@ -35,6 +35,8 @@ export function Food({ city, facts, startCuisine }: Props) {
   const [menus, setMenus] = useState<Record<string, Dish[]>>({});
   const [message, setMessage] = useState("");
   const [cartChanges, setCartChanges] = useState(0);
+  const [waitingFor, setWaitingFor] = useState(""); // the dish or menu we are waiting for
+  const [searching, setSearching] = useState(false);
   // A dish from another restaurant. While it is set, the pop-up is open
   const [otherDish, setOtherDish] = useState<Dish | null>(null);
 
@@ -52,6 +54,9 @@ export function Food({ city, facts, startCuisine }: Props) {
       })
       .catch(() => {
         if (!old) setMessage("Could not load restaurants. Please refresh the page.");
+      })
+      .finally(() => {
+        if (!old) setSearching(false);
       });
     return () => {
       old = true; // a newer search has started, so ignore this answer
@@ -66,18 +71,23 @@ export function Food({ city, facts, startCuisine }: Props) {
   }, [message]);
 
   async function openMenu(id: string) {
-    const response = await fetch(`/api/restaurants/${id}/menu`);
-    if (!response.ok) return setMessage("Could not load the menu. Please try again.");
+    setWaitingFor(id);
+    const response = await fetch(`/api/restaurants/${id}/menu`).catch(() => null);
+    setWaitingFor("");
+    if (!response?.ok) return setMessage("Could not load the menu. Please try again.");
     const menu = await response.json();
     setMenus((all) => ({ ...all, [id]: menu.dishes }));
   }
 
   async function add(dish: Dish, replaceCart = false) {
+    setWaitingFor(dish.dish_id);
     const response = await fetch("/api/cart", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ dish_id: dish.dish_id, replace_cart: replaceCart }),
-    });
+    }).catch(() => null);
+    setWaitingFor("");
+    if (!response) return setMessage("The connection was lost. Please try again.");
     if (response.ok) {
       setMessage(`${dish.name} added to your cart`);
       setCartChanges((count) => count + 1);
@@ -101,6 +111,8 @@ export function Food({ city, facts, startCuisine }: Props) {
           className="flex gap-3"
           onSubmit={(event) => {
             event.preventDefault();
+            if (text.trim() === query) return;
+            setSearching(true);
             setQuery(text.trim());
           }}
         >
@@ -120,7 +132,11 @@ export function Food({ city, facts, startCuisine }: Props) {
           {[{ name: "", icon: "🍽️" }, ...CUISINE_STYLES].map(({ name, icon }) => (
             <button
               key={name}
-              onClick={() => setCuisine(name)}
+              onClick={() => {
+                if (name === cuisine) return;
+                setSearching(true);
+                setCuisine(name);
+              }}
               aria-pressed={cuisine === name}
               className={`rounded-xl border-2 border-ink px-3 py-1 font-semibold transition-transform hover:-translate-y-0.5 ${
                 cuisine === name ? "bg-ink text-haldi" : "bg-white hover:bg-haldi"
@@ -138,7 +154,9 @@ export function Food({ city, facts, startCuisine }: Props) {
           </p>
         )}
 
-        <div className="grid items-start gap-5 xl:grid-cols-2">
+        <div
+          className={`grid items-start gap-5 transition-opacity xl:grid-cols-2 ${searching ? "opacity-40" : ""}`}
+        >
           {restaurants?.map((place) => {
             const menu = menus[place.restaurant_id];
             const style = CUISINE_STYLES.find(({ name }) => name === place.cuisine);
@@ -149,7 +167,9 @@ export function Food({ city, facts, startCuisine }: Props) {
               >
                 <div
                   className="flex items-center gap-3 border-b-2 border-ink p-4"
-                  style={{ backgroundColor: `color-mix(in srgb, ${style?.color} 45%, white)` }}
+                  style={{
+                    backgroundColor: `color-mix(in srgb, ${style?.color} 45%, var(--color-paper, white))`,
+                  }}
                 >
                   <span className="text-4xl">{style?.icon}</span>
                   <div className="min-w-0 flex-1">
@@ -161,9 +181,10 @@ export function Food({ city, facts, startCuisine }: Props) {
                   {!menu && (
                     <button
                       onClick={() => openMenu(place.restaurant_id)}
+                      disabled={waitingFor === place.restaurant_id}
                       className="btn btn-white px-3 py-1.5 text-sm"
                     >
-                      Full menu
+                      {waitingFor === place.restaurant_id ? "Opening..." : "Full menu"}
                     </button>
                   )}
                 </div>
@@ -194,10 +215,11 @@ export function Food({ city, facts, startCuisine }: Props) {
                       ) : (
                         <button
                           onClick={() => add(dish)}
+                          disabled={waitingFor === dish.dish_id}
                           aria-label={`Add ${dish.name}`}
-                          className="btn px-4 py-1"
+                          className="btn min-w-20 px-3 py-1"
                         >
-                          Add
+                          {waitingFor === dish.dish_id ? "Adding" : "Add"}
                         </button>
                       )}
                     </li>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ALLERGENS, CITY_NAMES, DIETS } from "@/lib/profile";
@@ -58,6 +59,9 @@ async function ProfileForm() {
         ) : (
           <p>Tell Genie what you can eat, then start ordering.</p>
         )}
+        <Link href="/orders" className="btn btn-white w-full">
+          My orders
+        </Link>
         <LogoutButton />
       </aside>
 

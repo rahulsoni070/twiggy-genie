@@ -176,7 +176,7 @@ export async function cancelOrder(profile: Profile, orderId: string) {
   return { order_id: order.id, status: "CANCELLED" as const };
 }
 
-// The user's last 10 orders, newest first, for the list on the page
+// The user's last 50 orders, newest first, for the list on the page
 export async function listOrders(profile: Profile) {
   const rows = await db
     .select({ order: orders, restaurant: restaurants.name })
@@ -184,7 +184,7 @@ export async function listOrders(profile: Profile) {
     .innerJoin(restaurants, eq(orders.restaurantId, restaurants.id))
     .where(eq(orders.userId, profile.userId))
     .orderBy(desc(orders.placedAt))
-    .limit(10);
+    .limit(50);
   if (rows.length === 0) return [];
 
   const items = await db

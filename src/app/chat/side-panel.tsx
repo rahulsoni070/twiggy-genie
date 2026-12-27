@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Tracker } from "./tracker";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { OrderList, useOrders } from "../orders/order-list";
 
 type Cart = {
   restaurant: { name: string } | null;
-  items: { dish_id: string; name: string; quantity: number; subtotal: number }[];
+  items: { dish_id: string; name: string; price: number; quantity: number; subtotal: number }[];
   total: number;
   eta_minutes: number | null;
   warning: string | null;
@@ -13,42 +14,15 @@ type Cart = {
 
 type Bill = Cart & { confirmation_id: string; address: string };
 
-type Order = {
-  order_id: string;
-  status: string;
-  can_cancel: boolean;
-  restaurant: string;
-  total: number;
-  placed_at: string;
-  items: { name: string; quantity: number }[];
-};
-
-const STATUS_TEXT: Record<string, string> = {
-  PLACED: "Placed",
-  ACCEPTED: "Accepted",
-  PREPARING: "Cooking",
-  OUT_FOR_DELIVERY: "On the way",
-  DELIVERED: "Delivered",
-  CANCELLED: "Cancelled",
-};
-
-const STATUS_COLORS: Record<string, string> = {
-  DELIVERED: "bg-leaf text-white",
-  CANCELLED: "bg-ink/10 text-chilli",
-};
-
-// "3056676d-1c2e-..." is too long to read, so people see #3056676D
-function shortId(id: string) {
-  return `#${id.slice(0, 8).toUpperCase()}`;
-}
-
-function shortTime(time: string) {
-  return new Date(time).toLocaleString("en-IN", {
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+// The same cart with a new quantity, so the page can change before the server answers
+function withQuantity(cart: Cart, dishId: string, quantity: number): Cart {
+  const items = cart.items
+    .map((item) =>
+      item.dish_id === dishId ? { ...item, quantity, subtotal: item.price * quantity } : item,
+    )
+    .filter((item) => item.quantity > 0);
+  const total = items.reduce((sum, item) => sum + item.subtotal, 0);
+  return { ...cart, items, total, restaurant: items.length > 0 ? cart.restaurant : null };
 }
 
 async function load<T>(url: string): Promise<T | null> {
@@ -58,19 +32,15 @@ async function load<T>(url: string): Promise<T | null> {
 
 export function SidePanel({ reload }: { reload: number }) {
   const [cart, setCart] = useState<Cart | null>(null);
-  const [orders, setOrders] = useState<Order[]>([]);
+  const { orders, moving, loadOrders } = useOrders(reload);
   const [bill, setBill] = useState<Bill | null>(null);
   const [askAgain, setAskAgain] = useState(false);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(""); // what we are waiting for, such as "review"
   const [open, setOpen] = useState(false); // only for phones and tablets
-  const moving = orders.some(({ status }) => !["DELIVERED", "CANCELLED"].includes(status));
-
-  function loadOrders() {
-    return load<Order[]>("/api/orders").then((latest) => {
-      if (latest) setOrders(latest);
-    });
-  }
+  const changes = useRef<Record<string, number>>({}); // quantities the server doesn't have yet
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const queue = useRef(Promise.resolve());
 
   useEffect(() => {
     load<Cart>("/api/cart").then((latest) => {
@@ -78,19 +48,10 @@ export function SidePanel({ reload }: { reload: number }) {
       setBill(null); // the cart may have changed, so an old bill is not valid
       setAskAgain(false);
     });
-    loadOrders();
   }, [reload]);
-
-  // While food is on the way, ask for the new status every 5 seconds
-  useEffect(() => {
-    if (!moving) return;
-    const timer = setInterval(loadOrders, 5000);
-    return () => clearInterval(timer);
-  }, [moving]);
 
   // Sends one change to the server. Returns the answer, or null if it was refused
   async function send<T>(url: string, method: string, body?: object): Promise<T | null> {
-    setBusy(true);
     setError("");
     const response = await fetch(url, {
       method,
@@ -98,19 +59,43 @@ export function SidePanel({ reload }: { reload: number }) {
       body: body && JSON.stringify(body),
     }).catch(() => null);
     const data = await response?.json().catch(() => null);
-    setBusy(false);
     if (response?.ok) return data;
     setError(data?.error ?? "Something went wrong. Please try again.");
     return null;
   }
 
-  async function setQuantity(dishId: string, quantity: number) {
-    const latest = await send<Cart>("/api/cart", "POST", {
-      dish_id: dishId,
-      quantity,
-      mode: "set",
+  // Changes the number at once. The server gets it when the user stops clicking
+  function setQuantity(dishId: string, quantity: number) {
+    setCart((old) => old && withQuantity(old, dishId, quantity));
+    changes.current[dishId] = quantity;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(save, 300);
+  }
+
+  // Sends the new quantities, one save after another
+  function save() {
+    clearTimeout(timer.current);
+    queue.current = queue.current.then(async () => {
+      const todo = Object.entries(changes.current);
+      changes.current = {};
+      if (todo.length === 0) return;
+
+      let latest: Cart | null = null;
+      for (const [dish_id, quantity] of todo) {
+        latest = await send<Cart>("/api/cart", "POST", { dish_id, quantity, mode: "set" });
+      }
+      latest ??= await load<Cart>("/api/cart");
+      // If the user clicked again, the next save brings the final cart
+      if (Object.keys(changes.current).length === 0) setCart(latest);
     });
-    if (latest) setCart(latest);
+    return queue.current;
+  }
+
+  async function review() {
+    setBusy("review");
+    await save(); // the bill must have the latest quantities
+    setBill(await send<Bill>("/api/orders/preview", "POST"));
+    setBusy("");
   }
 
   async function placeOrder() {
@@ -118,20 +103,18 @@ export function SidePanel({ reload }: { reload: number }) {
     // Above the limit, the first click only asks a second time
     if (bill.warning && !askAgain) return setAskAgain(true);
 
+    setBusy("place");
     const placed = await send("/api/orders", "POST", {
       confirmation_id: bill.confirmation_id,
       confirmed_over_limit: askAgain,
     });
+    if (placed) {
+      setCart(null);
+      await loadOrders();
+    }
     setBill(null);
     setAskAgain(false);
-    if (!placed) return;
-    setCart(null);
-    await loadOrders();
-  }
-
-  async function cancel(orderId: string) {
-    await send(`/api/orders/${orderId}`, "DELETE");
-    await loadOrders();
+    setBusy("");
   }
 
   const count = cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
@@ -182,7 +165,7 @@ export function SidePanel({ reload }: { reload: number }) {
                   <div className="mt-1 flex items-center gap-2">
                     <button
                       onClick={() => setQuantity(item.dish_id, item.quantity - 1)}
-                      disabled={busy || bill !== null}
+                      disabled={busy === "review" || bill !== null}
                       aria-label={`One less ${item.name}`}
                       className={smallButton}
                     >
@@ -191,7 +174,7 @@ export function SidePanel({ reload }: { reload: number }) {
                     <span className="w-6 text-center">{item.quantity}</span>
                     <button
                       onClick={() => setQuantity(item.dish_id, item.quantity + 1)}
-                      disabled={busy || bill !== null}
+                      disabled={busy === "review" || bill !== null}
                       aria-label={`One more ${item.name}`}
                       className={smallButton}
                     >
@@ -209,12 +192,8 @@ export function SidePanel({ reload }: { reload: number }) {
               {cart.warning && <p className="font-semibold text-chilli">{cart.warning}</p>}
 
               {!bill ? (
-                <button
-                  onClick={async () => setBill(await send<Bill>("/api/orders/preview", "POST"))}
-                  disabled={busy}
-                  className="btn w-full py-3"
-                >
-                  Review order
+                <button onClick={review} disabled={busy === "review"} className="btn w-full py-3">
+                  {busy === "review" ? "Preparing your bill..." : "Review order"}
                 </button>
               ) : (
                 <div className="space-y-3">
@@ -228,10 +207,14 @@ export function SidePanel({ reload }: { reload: number }) {
                   )}
                   <button
                     onClick={placeOrder}
-                    disabled={busy}
+                    disabled={busy === "place"}
                     className="btn btn-green w-full py-3"
                   >
-                    {askAgain ? "Yes, I am sure" : `Place order for ₹${bill.total}`}
+                    {busy === "place"
+                      ? "Placing your order..."
+                      : askAgain
+                        ? "Yes, I am sure"
+                        : `Place order for ₹${bill.total}`}
                   </button>
                   <button
                     onClick={() => {
@@ -253,46 +236,13 @@ export function SidePanel({ reload }: { reload: number }) {
           )}
         </section>
 
-        {orders.length > 0 && (
-          <section className="space-y-3">
-            <h2 className="text-2xl">Your orders</h2>
-            {/* The newest order is open. Click an older one to open it */}
-            {orders.map((order, index) => (
-              <details key={order.order_id} open={index === 0} className="card group">
-                <summary className="flex list-none items-center justify-between gap-2 rounded-2xl p-4 hover:bg-haldi-soft">
-                  <span className="flex-1">
-                    <span className="block font-display text-lg font-bold">
-                      {shortId(order.order_id)}
-                    </span>
-                    <span className="text-sm">{shortTime(order.placed_at)}</span>
-                  </span>
-                  <span
-                    className={`rounded-lg px-2.5 py-0.5 text-sm font-semibold ${STATUS_COLORS[order.status] ?? "bg-haldi"}`}
-                  >
-                    {STATUS_TEXT[order.status]}
-                  </span>
-                  <span aria-hidden className="transition-transform group-open:rotate-180">
-                    ▼
-                  </span>
-                </summary>
-                <div className="px-4 pb-4">
-                  <p>
-                    {order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")} from{" "}
-                    {order.restaurant}, ₹{order.total}
-                  </p>
-                  {order.status !== "CANCELLED" && <Tracker status={order.status} />}
-                  {order.can_cancel && (
-                    <button
-                      onClick={() => cancel(order.order_id)}
-                      disabled={busy}
-                      className="btn btn-white mt-3 w-full py-1.5 text-chilli"
-                    >
-                      Cancel order
-                    </button>
-                  )}
-                </div>
-              </details>
-            ))}
+        {orders && orders.length > 0 && (
+          <section>
+            <h2 className="mb-3 text-2xl">Your orders</h2>
+            <OrderList orders={orders.slice(0, 5)} onChange={loadOrders} openFirst />
+            <Link href="/orders" className="btn btn-white mt-4 w-full">
+              See all orders
+            </Link>
           </section>
         )}
       </aside>
