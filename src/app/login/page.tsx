@@ -1,81 +1,106 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type SubmitEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 
-const inputStyle = "w-full rounded-lg border border-gray-400 bg-transparent p-3";
+// A public account for visitors. The same login is in the README
+const DEMO = { email: "demo@example.com", password: "twiggy-demo-2026" };
 
 export default function LoginPage() {
   const [isNew, setIsNew] = useState(true);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-    async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
+  // Runs a login or sign-up, then opens the next page
+  async function enter(
+    work: Promise<{ error: { message?: string } | null }>,
+    nextPage: string,
+  ) {
     setError("");
     setLoading(true);
+    const result = await work;
+    if (result.error) {
+      setLoading(false);
+      setError(result.error.message ?? "Something went wrong. Try again.");
+      return;
+    }
+    // A full page load, so nothing from an earlier user stays in the browser
+    window.location.href = nextPage;
+  }
 
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email"));
     const password = String(form.get("password"));
 
-    const result = isNew
-      ? await authClient.signUp.email({
-          name: String(form.get("name")),
-          email,
-          password,
-        })
-      : await authClient.signIn.email({ email, password });
-
-    setLoading(false);
-    if (result.error) {
-      setError(result.error.message ?? "Something went wrong. Try again.");
-      return;
+    if (isNew) {
+      const name = String(form.get("name"));
+      enter(authClient.signUp.email({ name, email, password }), "/profile");
+    } else {
+      enter(authClient.signIn.email({ email, password }), "/food");
     }
-    window.location.href = isNew ? "/profile" : "/food";
   }
 
   return (
-    <main className="mx-auto w-full max-w-md p-6">
-      <h1 className="mb-6 text-3xl font-bold">
-        {isNew ? "Create your account" : "Welcome back"}
-      </h1>
+    <main className="grid flex-1 place-items-center bg-haldi p-4">
+      <div className="w-full max-w-md">
+        <Link href="/" className="font-display text-xl font-extrabold">
+          🧞 Twiggy Genie
+        </Link>
+        <div className="card mt-4 p-6 shadow-[0_8px_0_var(--color-ink)]">
+          <h1 className="mb-6 text-3xl">{isNew ? "Create your account" : "Welcome back"}</h1>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {isNew && (
-          <label className="block">
-            Name
-            <input name="name" required className={inputStyle} />
-          </label>
-        )}
-        <label className="block">
-          Email
-          <input name="email" type="email" required className={inputStyle} />
-        </label>
-        <label className="block">
-          Password
-          <input
-            name="password"
-            type="password"
-            minLength={8}
-            required
-            className={inputStyle}
-          />
-        </label>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {isNew && (
+              <label className="block font-semibold">
+                Name
+                <input name="name" required className="field mt-1 font-normal" />
+              </label>
+            )}
+            <label className="block font-semibold">
+              Email
+              <input name="email" type="email" required className="field mt-1 font-normal" />
+            </label>
+            <label className="block font-semibold">
+              Password
+              <input
+                name="password"
+                type="password"
+                minLength={8}
+                required
+                className="field mt-1 font-normal"
+              />
+            </label>
 
-        {error && <p role="alert" className="text-red-600">{error}</p>}
+            {error && (
+              <p role="alert" className="font-semibold text-chilli">
+                {error}
+              </p>
+            )}
+
+            <button disabled={loading} className="btn w-full py-3 text-lg">
+              {loading ? "Please wait..." : isNew ? "Sign up" : "Log in"}
+            </button>
+          </form>
+
+          <button
+            onClick={() => setIsNew(!isNew)}
+            className="mt-5 w-full font-semibold underline hover:text-chilli"
+          >
+            {isNew ? "I already have an account" : "I need an account"}
+          </button>
+        </div>
 
         <button
+          onClick={() => enter(authClient.signIn.email(DEMO), "/food")}
           disabled={loading}
-          className="w-full rounded-lg bg-orange-600 p-3 font-bold text-white disabled:opacity-50"
+          className="btn btn-white mt-6 w-full"
         >
-          {loading ? "Please wait..." : isNew ? "Sign up" : "Log in"}
+          Just looking? Use the demo account
         </button>
-      </form>
-
-      <button onClick={() => setIsNew(!isNew)} className="mt-4 underline">
-        {isNew ? "I already have an account" : "I need an account"}
-      </button>
+      </div>
     </main>
   );
 }

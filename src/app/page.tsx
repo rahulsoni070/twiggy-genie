@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CUISINE_STYLES } from "./cuisines";
 
 const GITHUB = "https://github.com/rahulsoni070/twiggy-genie";
 
@@ -17,83 +18,116 @@ const RULES = [
   },
 ];
 
+// A plate with one bowl for each cuisine, placed in a circle. Every bowl is a link
+function Thali() {
+  return (
+    <div className="thali">
+      {CUISINE_STYLES.map(({ name, icon, color }, index) => {
+        const angle = (index / CUISINE_STYLES.length) * 2 * Math.PI - Math.PI / 2;
+        return (
+          <Link
+            key={name}
+            href={`/food?cuisine=${encodeURIComponent(name)}`}
+            className="bowl"
+            style={{
+              left: `${(50 + 35 * Math.cos(angle)).toFixed(2)}%`,
+              top: `${(50 + 35 * Math.sin(angle)).toFixed(2)}%`,
+              backgroundColor: color,
+            }}
+          >
+            <span className="text-3xl sm:text-5xl">{icon}</span>
+            <span className="absolute -bottom-2 rounded-lg border-2 border-ink bg-white px-1.5 text-xs font-bold whitespace-nowrap sm:text-sm">
+              {name}
+            </span>
+          </Link>
+        );
+      })}
+      <Link
+        href="/chat"
+        className="bowl bg-haldi text-center"
+        style={{ left: "50%", top: "50%", width: "30%" }}
+      >
+        <span className="font-display leading-tight font-extrabold sm:text-xl">
+          <span className="block text-4xl sm:text-6xl">🧞</span>
+          Ask Genie
+        </span>
+      </Link>
+    </div>
+  );
+}
+
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-6xl px-6">
-      <header className="flex items-center justify-between py-6">
-        <p className="text-lg font-bold">🧞 Twiggy Genie</p>
-        <Link href="/login" className="rounded-full px-4 py-2 text-sm font-semibold hover:bg-gray-500/15">
-          Sign up or log in
-        </Link>
-      </header>
-
-      <section className="grid items-center gap-12 py-12 md:grid-cols-2 md:py-20">
-        <div>
-          <h1 className="text-5xl font-bold tracking-tight text-balance md:text-6xl">
-            Say what you feel like eating.
-          </h1>
-          <p className="mt-6 max-w-md text-lg opacity-80">
-            Genie finds a dish that fits your diet, budget and time, shows you the bill, and orders
-            when you say yes. Type it, say it, or tap it.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/chat" className="rounded-full bg-orange-600 px-6 py-3 font-bold text-white hover:bg-orange-700">
-              Ask Genie
+    <main>
+      <section className="overflow-hidden bg-haldi">
+        <div className="mx-auto max-w-7xl px-4 pb-20">
+          <header className="flex items-center justify-between py-4">
+            <p className="font-display text-xl font-extrabold">🧞 Twiggy Genie</p>
+            <Link href="/login" className="btn btn-white">
+              Log in
             </Link>
-            <Link href="/food" className="rounded-full border border-gray-500/50 px-6 py-3 font-bold hover:border-orange-600">
-              See restaurants
-            </Link>
-          </div>
-        </div>
+          </header>
 
-        <div className="space-y-3 rounded-3xl bg-orange-500/10 p-6" aria-label="Example chat">
-          <p className="ml-auto w-fit max-w-[85%] rounded-2xl bg-orange-600 px-4 py-2 text-white">
-            something spicy under 300, in 30 minutes
-          </p>
-          <div className="w-fit max-w-[85%] rounded-2xl bg-background px-4 py-3">
-            <p>
-              Mysore Masala Dosa from Sweet Corner 85. It&apos;s ₹272 and arrives in about 18
-              minutes. Shall I order it?
-            </p>
-          </div>
-          <p className="ml-auto w-fit rounded-2xl bg-orange-600 px-4 py-2 text-white">yes</p>
-          <div className="w-fit max-w-[85%] rounded-2xl bg-background px-4 py-3">
-            <p>Done! Your order is placed. ✅</p>
+          <div className="grid items-center gap-12 pt-8 md:grid-cols-2">
+            <div>
+              <h1 className="text-5xl text-balance lg:text-7xl">Say what you feel like eating.</h1>
+              <p className="mt-5 max-w-md text-xl">
+                Genie finds a dish that fits your diet, budget and time, shows you the bill, and
+                orders when you say yes. Type it, say it, or pick a bowl.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-4">
+                <Link href="/chat" className="btn btn-red px-7 py-3 text-lg">
+                  Ask Genie
+                </Link>
+                <Link href="/food" className="btn btn-white px-7 py-3 text-lg">
+                  See restaurants
+                </Link>
+              </div>
+            </div>
+            <div className="mx-auto w-full max-w-[540px]">
+              <Thali />
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="border-t border-gray-500/30 py-16">
-        <h2 className="max-w-xl text-3xl font-bold text-balance">
+      <section className="mx-auto max-w-7xl px-4 py-20">
+        <h2 className="max-w-2xl text-4xl text-balance lg:text-5xl">
           The AI can suggest. Only the server can order.
         </h2>
-        <dl className="mt-8 grid gap-8 md:grid-cols-3">
+        <dl className="mt-10 grid gap-6 md:grid-cols-3">
           {RULES.map(({ title, text }) => (
-            <div key={title}>
-              <dt className="font-bold">{title}</dt>
-              <dd className="mt-2 opacity-80">{text}</dd>
+            <div key={title} className="card p-6 text-lg">
+              <dt className="font-display text-2xl leading-tight font-bold">{title}</dt>
+              <dd className="mt-3">{text}</dd>
             </div>
           ))}
         </dl>
       </section>
 
-      <section className="border-t border-gray-500/30 py-16">
-        <h2 className="text-3xl font-bold">Use it from your own AI app</h2>
-        <p className="mt-4 max-w-xl opacity-80">
-          Twiggy is also an MCP server with 8 tools, so other AI assistants can order with the same
-          safety rules.
-        </p>
-        <code className="mt-6 block w-fit max-w-full overflow-x-auto rounded-xl bg-gray-500/15 px-4 py-3 text-sm">
-          https://twiggy-genie-three-ruby.vercel.app/mcp
-        </code>
-        <a href={`${GITHUB}#connect-your-own-ai-app`} className="mt-4 inline-block underline">
-          How to get a token and connect
-        </a>
+      <section className="bg-chilli text-white">
+        <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-16 md:grid-cols-2">
+          <div>
+            <h2 className="text-4xl">Use it from your own AI app</h2>
+            <p className="mt-3 max-w-lg text-lg">
+              Twiggy is also an MCP server with 8 tools, so other AI assistants can order with the
+              same safety rules.
+            </p>
+          </div>
+          <div>
+            <code className="block overflow-x-auto rounded-xl bg-ink px-4 py-4">
+              https://twiggy-genie-three-ruby.vercel.app/mcp
+            </code>
+            <a href={`${GITHUB}#connect-your-own-ai-app`} className="btn mt-5">
+              Get a token and connect
+            </a>
+          </div>
+        </div>
       </section>
 
-      <footer className="flex flex-wrap justify-between gap-4 border-t border-gray-500/30 py-8 text-sm opacity-70">
+      <footer className="mx-auto flex max-w-7xl flex-wrap justify-between gap-4 px-4 py-8">
         <p>A demo project. Restaurants, payments and deliveries are not real.</p>
-        <a href={GITHUB} className="underline">
+        <a href={GITHUB} className="font-semibold underline hover:text-chilli">
           Code on GitHub
         </a>
       </footer>

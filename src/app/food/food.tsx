@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SidePanel } from "../chat/side-panel";
-import { Nav } from "../nav";
+import { CUISINE_STYLES } from "../cuisines";
 
 type Dish = {
   dish_id: string;
@@ -20,32 +20,23 @@ type Restaurant = {
   cuisine: string;
   rating: number;
   eta_minutes: number;
-  matching_dishes: number;
   top_dishes: Dish[];
 };
 
-const ICONS: Record<string, string> = {
-  "South Indian": "🥞",
-  "North Indian": "🍛",
-  Chinese: "🥡",
-  Biryani: "🍚",
-  "Street Food": "🌮",
-  Healthy: "🥗",
-  Desserts: "🍨",
-  Seafood: "🦐",
-};
+const VEG_COLORS = { veg: "text-leaf", egg: "text-amber-500", nonveg: "text-chilli" };
 
-const VEG_COLORS = { veg: "bg-green-600", egg: "bg-amber-500", nonveg: "bg-red-600" };
+type Props = { city: string; facts: string[]; startCuisine: string };
 
-export function Food({ facts, cuisines }: { facts: string[]; cuisines: string[] }) {
+export function Food({ city, facts, startCuisine }: Props) {
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
-  const [cuisine, setCuisine] = useState("");
+  const [cuisine, setCuisine] = useState(startCuisine);
   const [restaurants, setRestaurants] = useState<Restaurant[] | null>(null);
   const [menus, setMenus] = useState<Record<string, Dish[]>>({});
   const [message, setMessage] = useState("");
   const [cartChanges, setCartChanges] = useState(0);
 
+  // Search again each time the words or the cuisine change
   useEffect(() => {
     let old = false;
     const params = new URLSearchParams();
@@ -61,9 +52,16 @@ export function Food({ facts, cuisines }: { facts: string[]; cuisines: string[] 
         if (!old) setMessage("Could not load restaurants. Please refresh the page.");
       });
     return () => {
-      old = true;
+      old = true; // a newer search has started, so ignore this answer
     };
   }, [query, cuisine]);
+
+  // Hide the message after 3 seconds
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(""), 3000);
+    return () => clearTimeout(timer);
+  }, [message]);
 
   async function openMenu(id: string) {
     const response = await fetch(`/api/restaurants/${id}/menu`);
@@ -73,14 +71,13 @@ export function Food({ facts, cuisines }: { facts: string[]; cuisines: string[] 
   }
 
   async function add(dish: Dish, replaceCart = false) {
-    setMessage("");
     const response = await fetch("/api/cart", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ dish_id: dish.dish_id, replace_cart: replaceCart }),
     });
     if (response.ok) {
-      setMessage(`${dish.name} added to your cart.`);
+      setMessage(`${dish.name} added to your bill`);
       setCartChanges((count) => count + 1);
       return;
     }
@@ -94,18 +91,15 @@ export function Food({ facts, cuisines }: { facts: string[]; cuisines: string[] 
   }
 
   return (
-    <div className="mx-auto grid h-dvh w-full max-w-6xl grid-rows-[1fr_auto] md:grid-cols-[1fr_320px] md:grid-rows-1">
-      <main className="flex min-h-0 min-w-0 flex-col p-4">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-500/30 pb-3">
-          <div>
-            <h1 className="text-xl font-bold">Order food</h1>
-            <p className="text-sm opacity-70">{facts.join(" · ")}</p>
-          </div>
-          <Nav />
-        </header>
+    <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-rows-[1fr_auto] md:grid-cols-[1fr_340px] md:grid-rows-1">
+      <main className="min-h-0 min-w-0 space-y-5 overflow-y-auto p-4 pb-10">
+        <div>
+          <h1 className="text-4xl">Hungry in {city}?</h1>
+          <p className="mt-1">Safe for you: {facts.join(", ")}</p>
+        </div>
 
         <form
-          className="flex gap-2 py-3"
+          className="flex gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             setQuery(text.trim());
@@ -118,83 +112,91 @@ export function Food({ facts, cuisines }: { facts: string[]; cuisines: string[] 
             maxLength={100}
             aria-label="Search dishes or restaurants"
             placeholder="Search a dish or restaurant"
-            className="min-w-0 flex-1 rounded-full border border-gray-500/50 bg-transparent px-4 py-2"
+            className="field min-w-0 flex-1"
           />
-          <button className="rounded-full bg-orange-600 px-5 font-semibold text-white">Search</button>
+          <button className="btn btn-red">Search</button>
         </form>
 
-        <div className="flex shrink-0 gap-2 overflow-x-auto pb-3">
-          {["", ...cuisines].map((name) => (
+        <div className="flex flex-wrap gap-2">
+          {[{ name: "", icon: "🍽️" }, ...CUISINE_STYLES].map(({ name, icon }) => (
             <button
               key={name}
               onClick={() => setCuisine(name)}
               aria-pressed={cuisine === name}
-              className={`shrink-0 rounded-full border px-3 py-1 text-sm ${
-                cuisine === name
-                  ? "border-orange-600 bg-orange-600 text-white"
-                  : "border-gray-500/40 hover:border-orange-500"
+              className={`rounded-xl border-2 border-ink px-3 py-1 font-semibold transition-transform hover:-translate-y-0.5 ${
+                cuisine === name ? "bg-ink text-haldi" : "bg-white hover:bg-haldi"
               }`}
             >
-              {name ? `${ICONS[name]} ${name}` : "All"}
+              {icon} {name || "All"}
             </button>
           ))}
         </div>
 
-        <p role="status" className="min-h-6 text-sm text-orange-600">
-          {message}
-        </p>
+        {restaurants === null && <p className="animate-pulse">Finding food near you...</p>}
+        {restaurants?.length === 0 && (
+          <p className="card p-6">
+            No open restaurant has a safe dish for this search. Try something else.
+          </p>
+        )}
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
-          {restaurants === null && <p className="animate-pulse">Finding food near you...</p>}
-          {restaurants?.length === 0 && (
-            <p>No open restaurant has a safe dish for this search. Try something else.</p>
-          )}
-
+        <div className="grid items-start gap-5 xl:grid-cols-2">
           {restaurants?.map((place) => {
             const menu = menus[place.restaurant_id];
+            const style = CUISINE_STYLES.find(({ name }) => name === place.cuisine);
             return (
-              <section key={place.restaurant_id} className="rounded-2xl border border-gray-500/30 p-4">
-                <div className="flex items-center gap-3">
-                  <span className="text-3xl">{ICONS[place.cuisine]}</span>
-                  <div className="flex-1">
-                    <h2 className="font-bold">{place.name}</h2>
-                    <p className="text-sm opacity-70">
-                      {place.cuisine} · ⭐ {place.rating} · from {place.eta_minutes} min
+              <section
+                key={place.restaurant_id}
+                className={`card overflow-hidden ${menu ? "xl:col-span-2" : ""}`}
+              >
+                <div
+                  className="flex items-center gap-3 border-b-2 border-ink p-4"
+                  style={{ backgroundColor: `color-mix(in srgb, ${style?.color} 45%, white)` }}
+                >
+                  <span className="text-4xl">{style?.icon}</span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-xl">{place.name}</h2>
+                    <p>
+                      ⭐ {place.rating}, from {place.eta_minutes} min
                     </p>
                   </div>
                   {!menu && (
                     <button
                       onClick={() => openMenu(place.restaurant_id)}
-                      className="text-sm underline"
+                      className="btn btn-white px-3 py-1.5 text-sm"
                     >
                       Full menu
                     </button>
                   )}
                 </div>
 
-                <ul className="mt-3 divide-y divide-gray-500/20">
+                <ul className={menu ? "xl:grid xl:grid-cols-2" : ""}>
                   {(menu ?? place.top_dishes).map((dish) => (
-                    <li key={dish.dish_id} className="flex items-center gap-3 py-2">
+                    <li
+                      key={dish.dish_id}
+                      className="flex items-center gap-3 border-b border-ink/15 px-4 py-2.5 transition-colors hover:bg-haldi-soft"
+                    >
                       <span
                         role="img"
                         aria-label={dish.veg_type}
-                        className={`size-3 shrink-0 rounded-full ${VEG_COLORS[dish.veg_type]}`}
-                      />
-                      <div className={`min-w-0 flex-1 ${dish.blocked_reason ? "opacity-50" : ""}`}>
-                        <p>{dish.name}</p>
-                        <p className="text-sm opacity-70">
-                          ₹{dish.price} · ⭐ {dish.rating} {"🌶️".repeat(dish.spice_level)}
+                        className={`grid size-4 shrink-0 place-items-center border-2 border-current ${VEG_COLORS[dish.veg_type]}`}
+                      >
+                        <span className="size-1.5 rounded-full bg-current" />
+                      </span>
+                      <div className={`min-w-0 flex-1 ${dish.blocked_reason ? "opacity-55" : ""}`}>
+                        <p className="font-semibold">{dish.name}</p>
+                        <p className="text-sm">
+                          ₹{dish.price}, ⭐ {dish.rating} {"🌶️".repeat(dish.spice_level)}
                         </p>
                       </div>
                       {dish.blocked_reason ? (
-                        <span className="max-w-40 text-right text-xs text-red-500">
+                        <span className="blocked max-w-36 text-right text-sm font-semibold text-chilli">
                           {dish.blocked_reason}
                         </span>
                       ) : (
                         <button
                           onClick={() => add(dish)}
                           aria-label={`Add ${dish.name}`}
-                          className="rounded-lg border border-orange-600 px-4 py-1 text-sm font-semibold text-orange-600 hover:bg-orange-600 hover:text-white"
+                          className="btn px-4 py-1"
                         >
                           Add
                         </button>
@@ -209,6 +211,15 @@ export function Food({ facts, cuisines }: { facts: string[]; cuisines: string[] 
       </main>
 
       <SidePanel reload={cartChanges} />
+
+      <p
+        role="status"
+        className={`fixed top-20 left-1/2 z-10 -translate-x-1/2 rounded-xl bg-ink px-5 py-3 font-semibold text-haldi transition-opacity ${
+          message ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      >
+        {message}
+      </p>
     </div>
   );
 }

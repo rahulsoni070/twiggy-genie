@@ -25,7 +25,8 @@ const PROBLEMS: Record<string, string> = {
 // Reads Genie's reply aloud
 export function speak(text: string) {
   if (!("speechSynthesis" in window)) return;
-  const speech = new SpeechSynthesisUtterance(text.replace(/₹(\d+)/g, "$1 rupees"));
+  const clean = text.replaceAll("*", "").replace(/₹(\d+)/g, "$1 rupees");
+  const speech = new SpeechSynthesisUtterance(clean);
   speech.lang = "en-IN";
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(speech);
@@ -72,15 +73,13 @@ export function MicButton({ disabled, onText, onProblem }: Props) {
     setListening(true);
   }
 
-  return (
+    return (
     <button
       type="button"
       onClick={click}
       disabled={disabled}
       aria-label={listening ? "Stop listening" : "Speak your order"}
-      className={`rounded-full border px-4 disabled:opacity-40 ${
-        listening ? "animate-pulse border-red-600 bg-red-600" : "border-gray-500/50"
-      }`}
+      className={`btn px-4 ${listening ? "btn-red animate-pulse" : "btn-white"}`}
     >
       🎤
     </button>

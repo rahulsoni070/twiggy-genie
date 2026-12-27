@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Tracker } from "./tracker";
 
 type Cart = {
   restaurant: { name: string } | null;
@@ -21,8 +22,6 @@ type Order = {
   items: { name: string; quantity: number }[];
 };
 
-const STAGES = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"];
-
 async function load<T>(url: string): Promise<T | null> {
   const response = await fetch(url).catch(() => null);
   return response?.ok ? response.json() : null;
@@ -40,18 +39,20 @@ export function SidePanel({ reload }: { reload: number }) {
   useEffect(() => {
     load<Cart>("/api/cart").then((latest) => {
       setCart(latest);
-      setBill(null);
+      setBill(null); // the cart may have changed, so an old bill is not valid
       setAskAgain(false);
     });
     load<Order>("/api/orders/latest").then(setOrder);
   }, [reload]);
 
+  // While food is on the way, ask for the new status every 5 seconds
   useEffect(() => {
     if (!moving) return;
     const timer = setInterval(() => load<Order>("/api/orders/latest").then(setOrder), 5000);
     return () => clearInterval(timer);
   }, [moving]);
 
+  // Sends one change to the server. Returns the answer, or null if it was refused
   async function send<T>(url: string, method: string, body?: object): Promise<T | null> {
     setBusy(true);
     setError("");
@@ -78,6 +79,7 @@ export function SidePanel({ reload }: { reload: number }) {
 
   async function placeOrder() {
     if (!bill) return;
+    // Above the limit, the first click only asks a second time
     if (bill.warning && !askAgain) return setAskAgain(true);
 
     const placed = await send("/api/orders", "POST", {
@@ -97,23 +99,24 @@ export function SidePanel({ reload }: { reload: number }) {
     setOrder(await load<Order>("/api/orders/latest"));
   }
 
-  const smallButton = "size-7 rounded-full border border-gray-500/50 disabled:opacity-40";
-  const bigButton =
-    "mt-3 w-full rounded-lg bg-green-700 p-3 font-bold text-white disabled:opacity-50";
+  const smallButton =
+    "size-8 rounded-lg border-2 border-ink bg-haldi font-bold hover:bg-white disabled:opacity-40";
 
   return (
-    <aside className="max-h-[40dvh] space-y-6 overflow-y-auto border-t border-gray-500/30 p-4 md:max-h-none md:border-l md:border-t-0">
-      <section>
-        <h2 className="mb-2 font-bold">Your cart</h2>
+    <aside className="max-h-[42dvh] space-y-6 overflow-y-auto border-ink bg-haldi p-4 max-md:border-t-2 md:max-h-none md:border-x-2">
+      <section className="bill">
+        <h2 className="mb-3 text-center text-2xl">Your bill</h2>
         {!cart?.restaurant ? (
-          <p className="text-sm opacity-70">The cart is empty.</p>
+          <p className="text-center">Nothing here yet. Add a dish, or ask Genie.</p>
         ) : (
-          <div className="space-y-2 text-sm">
-            <p className="opacity-70">{cart.restaurant.name}</p>
+          <div className="space-y-3">
+            <p className="border-y-2 border-dashed border-ink/40 py-1 text-center font-semibold">
+              {cart.restaurant.name}
+            </p>
             {cart.items.map((item) => (
               <div key={item.dish_id}>
-                <p>{item.name}</p>
-                <div className="flex items-center gap-2">
+                <p className="font-semibold">{item.name}</p>
+                <div className="mt-1 flex items-center gap-2">
                   <button
                     onClick={() => setQuantity(item.dish_id, item.quantity - 1)}
                     disabled={busy || bill !== null}
@@ -122,7 +125,7 @@ export function SidePanel({ reload }: { reload: number }) {
                   >
                     −
                   </button>
-                  <span>{item.quantity}</span>
+                  <span className="w-6 text-center">{item.quantity}</span>
                   <button
                     onClick={() => setQuantity(item.dish_id, item.quantity + 1)}
                     disabled={busy || bill !== null}
@@ -135,78 +138,72 @@ export function SidePanel({ reload }: { reload: number }) {
                 </div>
               </div>
             ))}
-            <p className="flex justify-between border-t border-gray-500/30 pt-2 font-bold">
+            <p className="flex justify-between border-t-2 border-dashed border-ink/40 pt-2 font-display text-2xl font-extrabold">
               <span>Total</span>
               <span>₹{cart.total}</span>
             </p>
-            <p className="opacity-70">Arrives in about {cart.eta_minutes} minutes</p>
-            {cart.warning && <p className="text-amber-600">{cart.warning}</p>}
+            <p>Arrives in about {cart.eta_minutes} minutes</p>
+            {cart.warning && <p className="font-semibold text-chilli">{cart.warning}</p>}
 
             {!bill ? (
               <button
                 onClick={async () => setBill(await send<Bill>("/api/orders/preview", "POST"))}
                 disabled={busy}
-                className={bigButton}
+                className="btn w-full py-3"
               >
                 Review order
               </button>
             ) : (
-              <div className="rounded-lg bg-gray-500/10 p-3">
-                <p>Deliver to: {bill.address}</p>
-                <p>Pay ₹{bill.total} on delivery</p>
+              <div className="space-y-3">
+                <p>
+                  Deliver to {bill.address}. Pay ₹{bill.total} on delivery.
+                </p>
                 {askAgain && (
-                  <p role="alert" className="mt-2 font-semibold text-amber-600">
+                  <p role="alert" className="font-semibold text-chilli">
                     {bill.warning}. Are you sure?
                   </p>
                 )}
-                <button onClick={placeOrder} disabled={busy} className={bigButton}>
-                  {askAgain ? "Yes, I am sure" : `Place order · ₹${bill.total}`}
+                <button onClick={placeOrder} disabled={busy} className="btn btn-green w-full py-3">
+                  {askAgain ? "Yes, I am sure" : `Place order for ₹${bill.total}`}
                 </button>
                 <button
                   onClick={() => {
                     setBill(null);
                     setAskAgain(false);
                   }}
-                  className="mt-2 w-full underline"
+                  className="w-full font-semibold underline hover:text-chilli"
                 >
-                  Change the cart
+                  Change the bill
                 </button>
               </div>
             )}
           </div>
         )}
         {error && (
-          <p role="alert" className="mt-2 text-sm text-red-500">
+          <p role="alert" className="mt-3 font-semibold text-chilli">
             {error}
           </p>
         )}
       </section>
 
       {order && (
-        <section>
-          <h2 className="mb-2 font-bold">Latest order</h2>
-          <p className="text-sm opacity-70">
-            {order.restaurant} · ₹{order.total}
-          </p>
-          <p className="text-sm">
-            {order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")}
+        <section className="card p-4">
+          <h2 className="text-xl">Latest order</h2>
+          <p className="mt-1">
+            {order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")} from{" "}
+            {order.restaurant}, ₹{order.total}
           </p>
           {order.status === "CANCELLED" ? (
-            <p className="mt-2 text-sm text-red-500">Cancelled</p>
+            <p className="mt-2 font-semibold text-chilli">Cancelled</p>
           ) : (
-            <ol className="mt-2 space-y-1 text-sm">
-              {STAGES.map((stage, index) => {
-                const reached = index <= STAGES.indexOf(order.status);
-                return (
-                  <li key={stage} className={reached ? "font-semibold" : "opacity-40"}>
-                    {reached ? "●" : "○"} {stage.replaceAll("_", " ").toLowerCase()}
-                  </li>
-                );
-              })}
-            </ol>
+            <Tracker status={order.status} />
           )}
           {order.can_cancel && (
-            <button onClick={cancel} disabled={busy} className="mt-2 text-sm text-red-500 underline">
+            <button
+              onClick={cancel}
+              disabled={busy}
+              className="btn btn-white mt-3 w-full py-1.5 text-chilli"
+            >
               Cancel order
             </button>
           )}

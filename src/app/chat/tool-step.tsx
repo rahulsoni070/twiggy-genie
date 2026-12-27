@@ -11,6 +11,7 @@ const LABELS: Record<string, string> = {
   cancel_order: "Cancelling the order",
 };
 
+// One line for each tool that Genie used. Click it to see the details
 export function ToolStep({ part }: { part: ToolUIPart | DynamicToolUIPart }) {
   const name = getToolName(part);
   const refused =
@@ -21,11 +22,11 @@ export function ToolStep({ part }: { part: ToolUIPart | DynamicToolUIPart }) {
   const done = refused || part.state === "output-available";
 
   return (
-    <details className="my-1 text-sm opacity-80">
-      <summary className="cursor-pointer">
+    <details className="my-1 text-sm">
+      <summary className="w-fit rounded-lg px-2 py-0.5 hover:bg-haldi">
         {refused ? "⛔" : done ? "✅" : "⏳"} {LABELS[name] ?? name}
       </summary>
-      <pre className="max-h-60 overflow-auto rounded-lg bg-gray-500/10 p-3 text-xs">
+      <pre className="max-h-60 overflow-auto rounded-xl bg-ink p-3 text-xs text-haldi-soft">
         {JSON.stringify({ tool: name, input: part.input, output: part.output }, null, 2)}
       </pre>
     </details>

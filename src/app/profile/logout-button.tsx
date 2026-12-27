@@ -1,18 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
 export function LogoutButton() {
-  const router = useRouter();
-
   async function logout() {
     await authClient.signOut();
-    router.push("/login");
+    window.location.replace("/"); // a full page load, so nothing of this user stays
   }
 
   return (
-    <button onClick={logout} className="mt-4 underline">
+    <button onClick={logout} className="btn btn-red w-full">
       Log out
     </button>
   );

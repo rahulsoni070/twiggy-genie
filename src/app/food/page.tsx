@@ -1,30 +1,30 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { CUISINES } from "@/lib/catalog";
 import { getProfile, getUser } from "@/lib/session";
+import { Nav } from "../nav";
+import { NoProfile } from "../no-profile";
 import { Food } from "./food";
 
-export default function FoodPage() {
+type Props = { searchParams: Promise<{ cuisine?: string }> };
+
+export default function FoodPage({ searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="p-6">Finding food near you...</p>}>
-      <FoodForUser />
-    </Suspense>
+    <div className="flex h-dvh flex-col">
+      <Nav />
+      <Suspense fallback={<p className="p-6">Finding food near you...</p>}>
+        <FoodForUser searchParams={searchParams} />
+      </Suspense>
+    </div>
   );
 }
 
-async function FoodForUser() {
+async function FoodForUser({ searchParams }: Props) {
   const user = await getUser();
   if (!user) redirect("/login");
   const profile = await getProfile(user.id);
-  if (!profile) {
-    return (
-      <Link href="/profile" className="p-6 underline">
-        Save your food profile first
-      </Link>
-    );
-  }
+  if (!profile) return <NoProfile />;
 
-  const facts = [profile.city, profile.diet, ...profile.allergens.map((a) => `no ${a.replace("_", " ")}`)];
-  return <Food facts={facts} cuisines={[...CUISINES]} />;
+  const { cuisine = "" } = await searchParams;
+  const facts = [profile.diet, ...profile.allergens.map((a) => `no ${a.replace("_", " ")}`)];
+  return <Food key={cuisine} city={profile.city} facts={facts} startCuisine={cuisine} />;
 }

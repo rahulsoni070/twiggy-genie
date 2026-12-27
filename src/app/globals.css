@@ -1,27 +1,186 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-    color-scheme: light dark;
+/* Our colours, named after food. Tailwind makes bg-haldi, text-ink and so on from them */
+@theme {
+  --color-haldi: #ffc629;
+  --color-haldi-soft: #fff3c9;
+  --color-ink: #2b1608;
+  --color-chilli: #cf2a1b;
+  --color-leaf: #16793a;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-mukta);
+  --font-display: var(--font-baloo);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: light;
+    scrollbar-color: var(--color-ink) transparent;
+  }
+
+  body {
+    background: var(--color-haldi-soft);
+    color: var(--color-ink);
+    font-family: var(--font-mukta), sans-serif;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-baloo), sans-serif;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  /* A hand cursor on everything you can click */
+  a,
+  button,
+  select,
+  summary,
+  label:has([type="radio"], [type="checkbox"]) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, sans-serif;
+@layer components {
+  /* Buttons look like stickers: they lift when you point at them and press in when you click */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.6rem 1.25rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 0.9rem;
+    background: var(--color-haldi);
+    color: var(--color-ink);
+    font-family: var(--font-baloo), sans-serif;
+    font-weight: 700;
+    line-height: 1.2;
+    box-shadow: 0 4px 0 var(--color-ink);
+    transition:
+      transform 0.12s,
+      box-shadow 0.12s;
+  }
+  .btn:hover {
+    transform: translateY(-3px) rotate(-1.5deg);
+    box-shadow: 0 7px 0 var(--color-ink);
+  }
+  .btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 var(--color-ink);
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+    transform: none;
+    box-shadow: 0 4px 0 var(--color-ink);
+  }
+  .btn-red {
+    background: var(--color-chilli);
+    color: white;
+  }
+  .btn-green {
+    background: var(--color-leaf);
+    color: white;
+  }
+  .btn-white {
+    background: white;
+  }
+
+  .card {
+    border: 2px solid var(--color-ink);
+    border-radius: 1.25rem;
+    background: white;
+  }
+
+  .field {
+    width: 100%;
+    padding: 0.7rem 1rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 0.9rem;
+    background: white;
+  }
+
+  /* A choice you can switch on, made from a hidden checkbox or radio button */
+  .choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 0.9rem;
+    background: white;
+    font-weight: 600;
+    transition: transform 0.12s;
+  }
+  .choice:hover {
+    transform: translateY(-2px);
+    background: var(--color-haldi-soft);
+  }
+  .choice:has(:checked) {
+    background: var(--color-haldi);
+    box-shadow: 0 4px 0 var(--color-ink);
+  }
+  .choice-no:has(:checked) {
+    background: var(--color-chilli);
+    color: white;
+  }
+  .choice:has(:focus-visible) {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  /* The cart looks like a paper bill with a torn edge */
+  .bill {
+    padding: 1.25rem 1.25rem 2rem;
+    background: white;
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%;
+  }
+
+  /* The steel plate on the home page */
+  .thali {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    border: 3px solid var(--color-ink);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 25%, #ffffff, #d5d7d8 75%);
+    box-shadow:
+      inset 0 0 0 0.9rem #eceeee,
+      inset 0 0 0 1.05rem #a4a8aa,
+      0 0.9rem 0 var(--color-ink);
+  }
+  .bowl {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 21%;
+    aspect-ratio: 1;
+    border: 3px solid var(--color-ink);
+    border-radius: 50%;
+    box-shadow:
+      inset 0 0 0 0.35rem #eceeee,
+      inset 0 0.6rem 0.6rem 0.2rem #0003;
+    translate: -50% -50%;
+    transition: scale 0.15s;
+  }
+  .bowl:hover {
+    scale: 1.18;
+    z-index: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

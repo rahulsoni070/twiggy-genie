@@ -3,7 +3,6 @@
 import { useChat } from "@ai-sdk/react";
 import { getToolName, isToolUIPart } from "ai";
 import { useEffect, useRef, useState } from "react";
-import { Nav } from "../nav";
 import { MicButton, speak, stopSpeaking } from "./mic-button";
 import { SidePanel } from "./side-panel";
 import { ToolStep } from "./tool-step";
@@ -14,7 +13,7 @@ const IDEAS = [
   "Order my usual",
 ];
 
-export function Chat({ name, facts }: { name: string; facts: string[] }) {
+export function Chat({ name }: { name: string }) {
   const [text, setText] = useState("");
   const [slow, setSlow] = useState(false);
   const [voiceProblem, setVoiceProblem] = useState("");
@@ -79,29 +78,20 @@ export function Chat({ name, facts }: { name: string; facts: string[] }) {
     !JSON.stringify(lastTool.output ?? "").includes("order_id");
 
   return (
-    <div className="mx-auto grid h-dvh w-full max-w-6xl grid-rows-[1fr_auto] md:grid-cols-[1fr_320px] md:grid-rows-1">
+    <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-rows-[1fr_auto] md:grid-cols-[1fr_340px] md:grid-rows-1">
       <main className="flex min-h-0 min-w-0 flex-col p-4">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-500/30 pb-3">
-          <div>
-            <h1 className="text-xl font-bold">Twiggy Genie</h1>
-            <p className="text-sm opacity-70">{facts.join(" · ")}</p>
-          </div>
-          <Nav />
-        </header>
-
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto py-4" aria-live="polite">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-4" aria-live="polite">
           {messages.length === 0 && (
-            <div className="space-y-3">
-              <p>Hi {name}! What would you like to eat?</p>
-              {IDEAS.map((idea) => (
-                <button
-                  key={idea}
-                  onClick={() => send(idea)}
-                  className="mr-2 rounded-full border border-gray-500/40 px-4 py-2 text-sm hover:border-orange-500"
-                >
-                  {idea}
-                </button>
-              ))}
+            <div className="py-6">
+              <p className="text-7xl">🧞</p>
+              <h1 className="mt-4 text-4xl">Hi {name}! What would you like to eat?</h1>
+              <div className="mt-6 flex flex-wrap gap-4">
+                {IDEAS.map((idea) => (
+                  <button key={idea} onClick={() => send(idea)} className="btn btn-white">
+                    {idea}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
@@ -109,29 +99,34 @@ export function Chat({ name, facts }: { name: string; facts: string[] }) {
             <div key={message.id} className={message.role === "user" ? "text-right" : ""}>
               {message.parts.map((part, index) => {
                 if (isToolUIPart(part)) return <ToolStep key={index} part={part} />;
-                if (part.type !== "text" || !part.text) return null;
+                if (part.type !== "text" || !part.text.trim()) return null;
                 return (
                   <p
                     key={index}
-                    className={`my-1 inline-block max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-left ${
-                      message.role === "user" ? "bg-orange-600 text-white" : "bg-gray-500/15"
+                    data-from={message.role}
+                    className={`my-1 inline-block max-w-[85%] rounded-2xl border-2 border-ink px-4 py-2 text-left whitespace-pre-wrap ${
+                      message.role === "user" ? "bg-haldi font-semibold" : "bg-white"
                     }`}
                   >
-                    {part.text}
+                    {part.text.replaceAll("**", "").trim()}
                   </p>
                 );
               })}
             </div>
           ))}
 
-          {status === "submitted" && <p className="animate-pulse opacity-70">Genie is thinking...</p>}
+          {status === "submitted" && (
+            <p>
+              <span className="inline-block animate-bounce text-3xl">🧞</span> Genie is thinking...
+            </p>
+          )}
           {slow && (
-            <p className="text-sm text-amber-600">
+            <p className="font-semibold">
               This is taking longer than usual. You can wait, or press Stop and try again.
             </p>
           )}
           {error && (
-            <p role="alert" className="text-red-500">
+            <p role="alert" className="font-semibold text-chilli">
               {/fetch|network|load failed/i.test(error.message)
                 ? "The connection was lost."
                 : error.message || "Something went wrong."}{" "}
@@ -141,15 +136,12 @@ export function Chat({ name, facts }: { name: string; facts: string[] }) {
             </p>
           )}
           {waitingForYes && (
-            <button
-              onClick={() => send("Yes")}
-              className="rounded-full bg-green-700 px-5 py-2 font-semibold text-white"
-            >
+            <button onClick={() => send("Yes")} className="btn btn-green mb-2 px-8">
               Yes
             </button>
           )}
           {voiceProblem && (
-            <p role="alert" className="text-sm text-amber-600">
+            <p role="alert" className="font-semibold text-chilli">
               {voiceProblem}
             </p>
           )}
@@ -157,7 +149,7 @@ export function Chat({ name, facts }: { name: string; facts: string[] }) {
         </div>
 
         <form
-          className="flex gap-2"
+          className="flex gap-2 pb-1"
           onSubmit={(event) => {
             event.preventDefault();
             send(text);
@@ -169,7 +161,7 @@ export function Chat({ name, facts }: { name: string; facts: string[] }) {
             maxLength={500}
             aria-label="Message to Genie"
             placeholder="Tell Genie what you want to eat"
-            className="min-w-0 flex-1 rounded-full border border-gray-500/50 bg-transparent px-4 py-3"
+            className="field min-w-0 flex-1"
           />
           <MicButton
             disabled={busy}
@@ -178,11 +170,11 @@ export function Chat({ name, facts }: { name: string; facts: string[] }) {
           />
           {/* The keys make React build a new button. Without them, one click on Stop also sends */}
           {busy ? (
-            <button key="stop" type="button" onClick={cancel} className="rounded-full border px-5">
+            <button key="stop" type="button" onClick={cancel} className="btn btn-white">
               Stop
             </button>
           ) : (
-            <button key="send" className="rounded-full bg-orange-600 px-5 font-semibold text-white">
+            <button key="send" className="btn btn-red">
               Send
             </button>
           )}

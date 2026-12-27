@@ -9,23 +9,31 @@ const LINKS = [
   { href: "/profile", label: "Profile" },
 ];
 
+// The yellow bar at the top of every page after login
 export function Nav() {
   const path = usePathname();
 
   return (
-    <nav className="flex gap-1 text-sm">
-      {LINKS.map(({ href, label }) => (
-        <Link
-          key={href}
-          href={href}
-          aria-current={path === href ? "page" : undefined}
-          className={`rounded-full px-3 py-2 ${
-            path === href ? "bg-orange-600 font-semibold text-white" : "hover:bg-gray-500/15"
-          }`}
-        >
-          {label}
+    <header className="border-b-2 border-ink bg-haldi">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3">
+        <Link href="/" className="font-display text-xl font-extrabold">
+          🧞 <span className="max-sm:sr-only">Twiggy Genie</span>
         </Link>
-      ))}
-    </nav>
+        <nav className="flex gap-1">
+          {LINKS.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={path === href ? "page" : undefined}
+              className={`rounded-xl px-3 py-1.5 font-semibold transition-colors sm:px-4 ${
+                path === href ? "bg-ink text-haldi" : "hover:bg-white"
+              }`}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+    </header>
   );
 }
