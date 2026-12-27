@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { getUser } from "@/lib/session";
 import { CUISINE_STYLES } from "./cuisines";
 
 const GITHUB = "https://github.com/rahulsoni070/twiggy-genie";
@@ -56,16 +58,42 @@ function Thali() {
   );
 }
 
+// Visitors see Log in and Sign up. A logged-in user sees their first name
+async function AccountButtons() {
+  const user = await getUser();
+  if (user) {
+    return (
+      <Link href="/profile" className="btn btn-white">
+        Hi, {user.name.split(" ")[0]}
+      </Link>
+    );
+  }
+  return (
+    <>
+      <Link href="/login" className="btn btn-white">
+        Log in
+      </Link>
+      <Link href="/signup" className="btn btn-red">
+        Sign up
+      </Link>
+    </>
+  );
+}
+
 export default function Home() {
   return (
     <main>
       <section className="overflow-hidden bg-haldi">
         <div className="mx-auto max-w-7xl px-4 pb-20">
           <header className="flex items-center justify-between py-4">
-            <p className="font-display text-xl font-extrabold">🧞 Twiggy Genie</p>
-            <Link href="/login" className="btn btn-white">
-              Log in
-            </Link>
+            <p className="font-display text-xl font-extrabold">
+              🧞 <span className="max-[380px]:sr-only">Twiggy Genie</span>
+            </p>
+            <div className="flex min-h-11 gap-3 whitespace-nowrap">
+              <Suspense>
+                <AccountButtons />
+              </Suspense>
+            </div>
           </header>
 
           <div className="grid items-center gap-12 pt-8 md:grid-cols-2">
@@ -105,21 +133,21 @@ export default function Home() {
         </dl>
       </section>
 
-      <section className="bg-chilli text-white">
+      <section className="bg-ink text-white">
         <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-16 md:grid-cols-2">
           <div>
-            <h2 className="text-4xl">Use it from your own AI app</h2>
+            <h2 className="text-4xl text-haldi">For developers: order from your own AI app</h2>
             <p className="mt-3 max-w-lg text-lg">
-              Twiggy is also an MCP server with 8 tools, so other AI assistants can order with the
-              same safety rules.
+              Twiggy is also an MCP server with 8 tools. Connect any AI assistant that supports MCP
+              to this address, and it must follow the same safety rules.
             </p>
           </div>
           <div>
-            <code className="block overflow-x-auto rounded-xl bg-ink px-4 py-4">
+            <code className="block overflow-x-auto rounded-xl bg-white px-4 py-4 text-sm text-ink">
               https://twiggy-genie-three-ruby.vercel.app/mcp
             </code>
             <a href={`${GITHUB}#connect-your-own-ai-app`} className="btn mt-5">
-              Get a token and connect
+              See how to connect
             </a>
           </div>
         </div>
