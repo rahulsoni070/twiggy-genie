@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { cartItems, confirmations, orderItems, orders, restaurants } from "@/db/schema";
@@ -186,7 +186,7 @@ export async function pastOrders(profile: Profile) {
   const items = await db
     .select()
     .from(orderItems)
-    .where(inArray(orderItems.orderId, recent.map((order) => order.id)));
+    .where(and(eq(orders.userId, profile.userId), isNull(orders.cancelledAt)))
   return recent.map((order) => {
     const dishes = items.filter((item) => item.orderId === order.id);
     const names = dishes.map((d) => `${d.quantity} x ${d.name} (${d.dishId})`).join(", ");

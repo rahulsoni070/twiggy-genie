@@ -4,6 +4,7 @@ import { ALLERGENS, CITY_NAMES, DIETS } from "@/lib/profile";
 import { getProfile, getUser } from "@/lib/session";
 import { saveProfile } from "./actions";
 import { LogoutButton } from "./logout-button";
+import { Nav } from "../nav";
 
 const inputStyle = "w-full rounded-lg border border-gray-400 bg-transparent p-3";
 
@@ -12,7 +13,8 @@ type Props = { searchParams: Promise<{ saved?: string }> };
 export default function ProfilePage({ searchParams }: Props) {
   return (
     <main className="mx-auto w-full max-w-md p-6">
-      <h1 className="mb-6 text-3xl font-bold">Your food profile</h1>
+    <Nav />
+      <h1 className="my-6 text-3xl font-bold">Your food profile</h1>
       <Suspense fallback={<p>Loading your profile...</p>}>
         <ProfileForm searchParams={searchParams} />
       </Suspense>
