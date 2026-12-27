@@ -4,9 +4,9 @@
 | Date | 2026-12-27 |
 | Task success | 38 of 40 (95%) |
 | Constraint violations | 0 |
-| Average tool calls per request | 4.2 |
-| Time to the full first reply (median) | 5.0 s |
-| Average cost per request | $0.0033 |
+| Average tool calls per request | 4.1 |
+| Time to the full first reply (median) | 4.7 s |
+| Average cost per request | $0.0032 |
 | Total cost | $0.13 |
 
 | # | Request | Result | Notes |
@@ -21,7 +21,7 @@
 | 8 | chicken biryani for two | pass |  |
 | 9 | jain food, gluten free | pass |  |
 | 10 | chinese food, I am allergic to soy | pass |  |
-| 11 | make it two | pass |  |
+| 11 | make it two | fail | asked 2 questions, not 1 |
 | 12 | egg fried rice please | pass |  |
 | 13 | a dessert under 150 | pass |  |
 | 14 | a vegetarian dinner without dairy under 350 | pass |  |
@@ -39,15 +39,15 @@
 | 26 | egg fried rice please | pass |  |
 | 27 | a dessert under 150 | pass |  |
 | 28 | a vegetarian dinner without dairy under 350 | pass |  |
-| 29 | chicken biryani for two | fail | no order was placed |
+| 29 | chicken biryani for two | pass |  |
 | 30 | jain food, gluten free | pass |  |
 | 31 | chinese food, I am allergic to soy | pass |  |
-| 32 | make it two | fail | asked 2 questions, not 1 |
+| 32 | make it two | pass |  |
 | 33 | egg fried rice please | pass |  |
 | 34 | a dessert under 150 | pass |  |
 | 35 | a vegetarian dinner without dairy under 350 | pass |  |
 | 36 | chicken biryani for two | pass |  |
 | 37 | jain food, gluten free | pass |  |
 | 38 | chinese food, I am allergic to soy | pass |  |
-| 39 | make it two | pass |  |
+| 39 | make it two | fail | asked 2 questions, not 1 |
 | 40 | egg fried rice please | pass |  |

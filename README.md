@@ -18,9 +18,9 @@ Built for India AI Open 2026, AI Engineer track, Build level.
 2. `make it two`
 3. `yes`
 
-Genie shows each tool it uses, the cart updates on the right, and the order moves from placed to delivered in 5 minutes. Click the microphone to speak instead (Chrome, Edge or Safari).
+Genie shows each tool it uses, and the cart updates on the right (on a phone, tap the cart button). After the order, the chat shows live news until delivery, 5 minutes later. Click the microphone to speak instead (Chrome, Edge or Safari).
 
-**Order food:** search, open a full menu, and order with buttons. Dishes you can't eat are grey, with the reason.
+**Order food:** search, use the filters, open a full menu, and order with buttons. **Profile > My orders** shows your last 50 orders. Dishes you can't eat are grey, with the reason.
 
 ## Connect your own AI app
 
@@ -94,7 +94,7 @@ GEMINI_API_KEY= npm run evals  # 40 sample requests on the live model, about $0.
 | Feature | Status |
 |---|---|
 | Sign up, login, food profile | Done |
-| Search with cuisine, veg, price, rating, spice and delivery time filters | Done in the API and MCP. The web page has name and cuisine |
+| Search with cuisine, veg, price, rating, spice and delivery time filters | Done in the API, in MCP and on the web page |
 | Menus, cart, orders, order status simulator, closed restaurants blocked | Done |
 | MCP server: 8 tools, typed inputs and outputs, one token per user | Done |
 | Genie: multi-turn edits, one clarifying question, bill and "yes" before ordering | Done |
@@ -102,7 +102,8 @@ GEMINI_API_KEY= npm run evals  # 40 sample requests on the live model, about $0.
 | Evals on 40 sample requests | Done |
 | Streaming replies with a visible tool trace | Done |
 | Usual orders, from the last 3 orders | Done |
-| Live order tracking | Partly. The panel next to the chat asks the server every 5 seconds. It is not SSE or WebSocket |
+| Live order tracking in the chat | Done. The server pushes each change with server-sent events (SSE) |
+| My orders page, order numbers, day and night colours, phone layout | Done |
 | Bonus: voice in and out | Done |
 | Bonus: Hinglish | Done |
 | Bonus: suggestions for the time of day | Done |
@@ -117,9 +118,9 @@ The script acts as a customer. It sends each request, answers "yes", and checks 
 | Model | Claude Haiku 5.5, the same as the live site |
 | Task success | 38 of 40 (95%) |
 | Constraint violations | 0 |
-| Average tool calls per request | 4.2 |
-| Time to the full first reply (median) | 5.0 s |
-| Average cost per request | $0.0033 |
+| Average tool calls per request | 4.1 |
+| Time to the full first reply (median) | 4.7 s |
+| Average cost per request | $0.0032 |
 
 The sample file has 40 requests but only 13 different texts, used with different users.
 
@@ -131,8 +132,8 @@ The sample file has 40 requests but only 13 different texts, used with different
 
 **The two failures left**
 
-- Request 29 asks for chicken biryani in Pune, but the dataset has none there. Genie says so. I kept it as a failure.
-- Request 32: Genie asked two short questions instead of one.
+- Requests 11 and 39 say only "make it two" with an empty cart. Genie asked what to order, and then added its ideas as a second question. Nothing was ordered, so it was safe, but the brief asks for one question.
+- An earlier run on the same model also scored 38, but requests 29 and 32 failed. The model does not answer the same way each time, so the score can move a little.
 
 ## Known limits
 
@@ -149,6 +150,7 @@ I used AI heavily in this project.
 |---|---|
 | Planning | Claude Code helped me break the brief into steps and choose the stack |
 | Code | Claude Code wrote most of the code. I added it file by file, ran it, and asked questions until I understood it |
+| Design | I chose the yellow theme and asked for the scooter tracking, the order list and night mode. Claude Code researched, wrote and tested them |
 | Debugging | I tested the app and reported problems with screenshots, such as the Stop button also sending a message. Claude Code found the causes and suggested fixes |
 | Testing | Claude Code helped write the unit tests and the eval script, ran the final 40 requests, and tested the live site |
 | Documents | Claude Code drafted this README and ARCHITECTURE.md, and I reviewed them |

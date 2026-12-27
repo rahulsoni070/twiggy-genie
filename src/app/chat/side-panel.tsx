@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { OrderList, useOrders } from "../orders/order-list";
+import { OrderList, useOrders, type Order } from "../orders/order-list";
 
 type Cart = {
   restaurant: { name: string } | null;
@@ -30,7 +30,9 @@ async function load<T>(url: string): Promise<T | null> {
   return response?.ok ? response.json() : null;
 }
 
-export function SidePanel({ reload }: { reload: number }) {
+type Props = { reload: number; onOrder?: (newest: Order) => void };
+
+export function SidePanel({ reload, onOrder }: Props) {
   const [cart, setCart] = useState<Cart | null>(null);
   const { orders, moving, loadOrders } = useOrders(reload);
   const [bill, setBill] = useState<Bill | null>(null);
@@ -49,6 +51,12 @@ export function SidePanel({ reload }: { reload: number }) {
       setAskAgain(false);
     });
   }, [reload]);
+
+  // Tells the chat about the newest order, so it can show live news
+  const newest = orders?.[0];
+  useEffect(() => {
+    if (newest) onOrder?.(newest);
+  }, [newest, onOrder]);
 
   // Sends one change to the server. Returns the answer, or null if it was refused
   async function send<T>(url: string, method: string, body?: object): Promise<T | null> {

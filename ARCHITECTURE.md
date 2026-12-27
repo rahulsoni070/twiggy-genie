@@ -28,6 +28,8 @@ There is one copy of the shop logic. The buttons, Genie and outside AI apps all 
 | `src/lib/yes.ts` | Checks that the user really said yes |
 | `src/app/food` | Order page with buttons |
 | `src/app/chat` | Chat, voice, cart and tracking |
+| `src/app/orders` | My orders page, and the order list that every page uses |
+| `src/app/api/orders/stream` | Pushes order changes to the page |
 | `scripts/evals.ts` | Tests Genie with the sample requests |
 
 ## How an order is placed
@@ -90,6 +92,7 @@ erDiagram
 | Hidden instructions in restaurant text | Descriptions are never sent to the AI |
 | AI pretends to be another user | The user comes from the token, never from the tool input |
 | Database errors shown to the AI | Replaced with a general message |
+| A database connection dies | Time limits, and a page with a "Try again" button |
 
 ## How Genie decides to ask or act
 
@@ -105,7 +108,7 @@ This choice is made by the model, guided by the instructions. Safety never depen
 | One Next.js app for everything | One deployment and one language | Parts can't scale separately |
 | Order status worked out from time | No background job, works on serverless | Not real restaurant updates |
 | Search filters in code, after loading one city | About 500 dishes per city, and we can count what was hidden and why | A bigger catalogue needs SQL filters |
-| Tracking asks every 5 seconds | Simple and reliable on serverless | Slower than a live push, and more requests |
+| Tracking is pushed with SSE, and the server checks the database every 2 seconds | Works on serverless without a message queue | One open connection for each person who is waiting for food |
 | A new MCP server for each request | No shared state between users | A small cost per request |
 | Bearer tokens, not OAuth | The brief asks for a test token | Users paste a token by hand |
 | Voice from the browser | Free, and spoken words follow the same path as typed ones | Quality differs between browsers |
@@ -115,6 +118,6 @@ This choice is made by the model, guided by the instructions. Safety never depen
 ## What I would do next
 
 1. OAuth login, so AI apps can connect without a pasted token.
-2. Order updates pushed into the chat with SSE.
+2. Suggestions that also look at the weather.
 3. Group orders with a shared link.
 4. More varied evals, because the sample file has only 13 different texts.

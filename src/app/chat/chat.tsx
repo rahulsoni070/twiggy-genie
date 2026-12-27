@@ -2,7 +2,8 @@
 
 import { useChat } from "@ai-sdk/react";
 import { getToolName, isToolUIPart } from "ai";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { isMoving, LiveOrder, type Order } from "../orders/order-list";
 import { MicButton, speak, stopSpeaking, VoiceBars } from "./mic-button";
 import { SidePanel } from "./side-panel";
 import { ToolStep } from "./tool-step";
@@ -18,6 +19,7 @@ export function Chat({ name }: { name: string }) {
   const [slow, setSlow] = useState(false);
   const [voiceProblem, setVoiceProblem] = useState("");
   const [speaking, setSpeaking] = useState(false);
+  const [liveOrder, setLiveOrder] = useState<Order>();
   const usedVoice = useRef(false);
   const { messages, setMessages, sendMessage, regenerate, status, stop, error } = useChat({
     // If the user spoke, Genie answers aloud too
@@ -32,7 +34,14 @@ export function Chat({ name }: { name: string }) {
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end" });
-  }, [messages, status]);
+  }, [messages, status, liveOrder?.status]);
+
+  // Show an order from the moment it moves until the user sees that it arrived
+  const showOrder = useCallback((order: Order) => {
+    setLiveOrder((old) =>
+      isMoving(order) || old?.order_id === order.order_id ? order : undefined,
+    );
+  }, []);
 
   // If Genie needs more than 15 seconds, tell the user what they can do
   useEffect(() => {
@@ -152,6 +161,7 @@ export function Chat({ name }: { name: string }) {
               {voiceProblem}
             </p>
           )}
+          {liveOrder && <LiveOrder order={liveOrder} />}
           <div ref={bottom} />
         </div>
 
@@ -198,7 +208,7 @@ export function Chat({ name }: { name: string }) {
         </form>
       </main>
 
-      <SidePanel reload={finishedTools} />
+      <SidePanel reload={finishedTools} onOrder={showOrder} />
     </div>
   );
 }

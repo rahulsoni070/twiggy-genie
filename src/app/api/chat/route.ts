@@ -6,7 +6,7 @@ import { createGenie } from "@/lib/genie";
 import { getProfile, getUser } from "@/lib/session";
 
 export const maxDuration = 60;
-const MESSAGES_PER_DAY = 60;
+const MESSAGES_PER_DAY = 200;
 
 async function countMessage(userId: string) {
   const day = new Date().toISOString().slice(0, 10);

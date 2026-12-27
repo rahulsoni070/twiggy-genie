@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Tracker } from "../chat/tracker";
 
-type Order = {
+export type Order = {
   order_id: string;
   status: string;
   can_cancel: boolean;
@@ -28,6 +28,15 @@ const STATUS_COLORS: Record<string, string> = {
   CANCELLED: "bg-ink/10 text-chilli",
 };
 
+const NEWS: Record<string, string> = {
+  PLACED: "is placed",
+  ACCEPTED: "is accepted by the restaurant",
+  PREPARING: "is being cooked",
+  OUT_FOR_DELIVERY: "is on the way to you",
+  DELIVERED: "is delivered. Enjoy!",
+  CANCELLED: "is cancelled",
+};
+
 // "3056676d-1c2e-..." is too long to read, so people see #3056676D
 function shortId(id: string) {
   return `#${id.slice(0, 8).toUpperCase()}`;
@@ -42,14 +51,15 @@ function shortTime(time: string) {
   });
 }
 
-function isMoving({ status }: Order) {
+export function isMoving({ status }: Order) {
   return status !== "DELIVERED" && status !== "CANCELLED";
 }
 
-// Loads the orders, and asks again every 5 seconds while food is on the way
+// Loads the orders. While food is on the way, the server pushes every change
 export function useOrders(reload = 0) {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   const moving = orders?.some(isMoving) ?? false;
 
   function loadOrders() {
@@ -68,11 +78,34 @@ export function useOrders(reload = 0) {
 
   useEffect(() => {
     if (!moving) return;
-    const timer = setInterval(loadOrders, 5000);
-    return () => clearInterval(timer);
-  }, [moving]);
+    const stream = new EventSource("/api/orders/stream");
+    stream.onmessage = (event) => setOrders(JSON.parse(event.data));
+    // The browser connects again by itself, except after a server error
+    stream.onerror = () => {
+      if (stream.readyState !== EventSource.CLOSED) return;
+      setTimeout(() => setTries((count) => count + 1), 5000);
+    };
+    return () => stream.close();
+  }, [moving, tries]);
 
   return { orders, moving, failed, loadOrders };
+}
+
+// One line in the chat that changes live with the order
+export function LiveOrder({ order }: { order: Order }) {
+  return (
+    <p
+      role="status"
+      className="inline-flex items-center gap-3 rounded-2xl border-2 border-ink bg-white px-4 py-2 font-semibold"
+    >
+      <span
+        className={`size-3 shrink-0 rounded-full ${isMoving(order) ? "animate-pulse bg-chilli" : "bg-leaf"}`}
+      />
+      <span>
+        🛵 Your order {shortId(order.order_id)} {NEWS[order.status]}
+      </span>
+    </p>
+  );
 }
 
 type ListProps = { orders: Order[]; onChange: () => Promise<void>; openFirst?: boolean };

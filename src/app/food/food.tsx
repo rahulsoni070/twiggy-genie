@@ -25,12 +25,22 @@ type Restaurant = {
 
 const VEG_COLORS = { veg: "text-leaf", egg: "text-amber-500", nonveg: "text-chilli" };
 
+// Each button adds one filter to the search
+const FILTERS = [
+  { label: "🥦 Only veg", key: "veg_only", value: "true" },
+  { label: "💰 Under ₹200", key: "max_price", value: "200" },
+  { label: "⏱️ In 30 minutes", key: "max_eta_minutes", value: "30" },
+  { label: "⭐ Rated 4+", key: "min_rating", value: "4" },
+  { label: "🌶️ Spicy", key: "min_spice", value: "3" },
+];
+
 type Props = { city: string; facts: string[]; startCuisine: string };
 
 export function Food({ city, facts, startCuisine }: Props) {
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
   const [cuisine, setCuisine] = useState(startCuisine);
+  const [filters, setFilters] = useState<string[]>([]); // the keys that are switched on
   const [restaurants, setRestaurants] = useState<Restaurant[] | null>(null);
   const [menus, setMenus] = useState<Record<string, Dish[]>>({});
   const [message, setMessage] = useState("");
@@ -40,12 +50,15 @@ export function Food({ city, facts, startCuisine }: Props) {
   // A dish from another restaurant. While it is set, the pop-up is open
   const [otherDish, setOtherDish] = useState<Dish | null>(null);
 
-  // Search again each time the words or the cuisine change
+  // Search again each time the words, the cuisine or a filter changes
   useEffect(() => {
     let old = false;
     const params = new URLSearchParams();
     if (query) params.set("query", query);
     if (cuisine) params.set("cuisine", cuisine);
+    for (const { key, value } of FILTERS) {
+      if (filters.includes(key)) params.set(key, value);
+    }
 
     fetch(`/api/restaurants?${params}`)
       .then((response) => response.json())
@@ -61,7 +74,7 @@ export function Food({ city, facts, startCuisine }: Props) {
     return () => {
       old = true; // a newer search has started, so ignore this answer
     };
-  }, [query, cuisine]);
+  }, [query, cuisine, filters]);
 
   // Hide the message after 3 seconds
   useEffect(() => {
@@ -145,6 +158,27 @@ export function Food({ city, facts, startCuisine }: Props) {
               {icon} {name || "All"}
             </button>
           ))}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {FILTERS.map(({ label, key }) => {
+            const on = filters.includes(key);
+            return (
+              <button
+                key={key}
+                onClick={() => {
+                  setSearching(true);
+                  setFilters(on ? filters.filter((one) => one !== key) : [...filters, key]);
+                }}
+                aria-pressed={on}
+                className={`rounded-full border-2 border-dashed border-ink px-3 py-0.5 text-sm font-semibold transition-transform hover:-translate-y-0.5 ${
+                  on ? "bg-leaf text-white" : "hover:bg-haldi"
+                }`}
+              >
+                {label} {on && "✕"}
+              </button>
+            );
+          })}
         </div>
 
         {restaurants === null && <p className="animate-pulse">Finding food near you...</p>}
