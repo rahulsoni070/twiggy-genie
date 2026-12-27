@@ -39,6 +39,7 @@ export function GroupMenu({ code }: { code: string }) {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ code, dish_id: dishId }),
+      signal: AbortSignal.timeout(10_000), // never wait forever for a lost answer
     }).catch(() => null);
     const data = await response?.json().catch(() => null);
     setAdding("");

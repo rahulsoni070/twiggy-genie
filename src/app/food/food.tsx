@@ -85,7 +85,9 @@ export function Food({ city, facts, startCuisine }: Props) {
 
   async function openMenu(id: string) {
     setWaitingFor(id);
-    const response = await fetch(`/api/restaurants/${id}/menu`).catch(() => null);
+    const response = await fetch(`/api/restaurants/${id}/menu`, {
+      signal: AbortSignal.timeout(10_000), // never wait forever for a lost answer
+    }).catch(() => null);
     setWaitingFor("");
     if (!response?.ok) return setMessage("Could not load the menu. Please try again.");
     const menu = await response.json();
@@ -98,6 +100,7 @@ export function Food({ city, facts, startCuisine }: Props) {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ dish_id: dish.dish_id, replace_cart: replaceCart }),
+      signal: AbortSignal.timeout(10_000),
     }).catch(() => null);
     setWaitingFor("");
     if (!response) return setMessage("The connection was lost. Please try again.");

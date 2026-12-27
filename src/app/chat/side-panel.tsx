@@ -26,9 +26,12 @@ function withQuantity(cart: Cart, dishId: string, quantity: number): Cart {
   return { ...cart, items, total, restaurant: items.length > 0 ? cart.restaurant : null };
 }
 
+const MAX_WAIT = 10_000; // a lost answer must never block the page
+
 async function load<T>(url: string): Promise<T | null> {
-  const response = await fetch(url).catch(() => null);
-  return response?.ok ? response.json() : null;
+  const signal = AbortSignal.timeout(MAX_WAIT);
+  const response = await fetch(url, { signal }).catch(() => null);
+  return response?.ok ? response.json().catch(() => null) : null;
 }
 
 type Props = { reload: number; onOrder?: (newest: Order) => void };
@@ -45,6 +48,8 @@ export function SidePanel({ reload, onOrder }: Props) {
   const changes = useRef<Record<string, number>>({}); // quantities the server doesn't have yet
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const queue = useRef(Promise.resolve());
+  const unsaved = useRef(false);
+  const version = useRef(0); // grows with every change, so we can spot an old answer
 
   useEffect(() => {
     load<Cart>("/api/cart").then((latest) => {
@@ -54,14 +59,18 @@ export function SidePanel({ reload, onOrder }: Props) {
     });
   }, [reload]);
 
-  // While friends add dishes, load the cart every 4 seconds, after our own saves
+  // While friends add dishes, load the cart every 4 seconds. Never two loads at once
   useEffect(() => {
     if (!sharing || bill) return;
-    const timer = setInterval(() => {
-      queue.current = queue.current.then(async () => {
-        const latest = await load<Cart>("/api/cart");
-        if (latest && Object.keys(changes.current).length === 0) setCart(latest);
-      });
+    let loading = false;
+    const timer = setInterval(async () => {
+      if (loading) return;
+      loading = true;
+      const before = version.current;
+      const latest = await load<Cart>("/api/cart");
+      loading = false;
+      // If the user changed something meanwhile, this answer is too old to show
+      if (latest && !unsaved.current && before === version.current) setCart(latest);
     }, 4000);
     return () => clearInterval(timer);
   }, [sharing, bill]);
@@ -79,6 +88,7 @@ export function SidePanel({ reload, onOrder }: Props) {
       method,
       headers: { "content-type": "application/json" },
       body: body && JSON.stringify(body),
+      signal: AbortSignal.timeout(MAX_WAIT),
     }).catch(() => null);
     const data = await response?.json().catch(() => null);
     if (response?.ok) return data;
@@ -90,6 +100,8 @@ export function SidePanel({ reload, onOrder }: Props) {
   function setQuantity(dishId: string, quantity: number) {
     setCart((old) => old && withQuantity(old, dishId, quantity));
     changes.current[dishId] = quantity;
+    unsaved.current = true;
+    version.current++;
     clearTimeout(timer.current);
     timer.current = setTimeout(save, 300);
   }
@@ -108,7 +120,10 @@ export function SidePanel({ reload, onOrder }: Props) {
       }
       latest ??= await load<Cart>("/api/cart");
       // If the user clicked again, the next save brings the final cart
-      if (Object.keys(changes.current).length === 0) setCart(latest);
+      if (Object.keys(changes.current).length > 0) return;
+      setCart(latest);
+      unsaved.current = false;
+      version.current++;
     });
     return queue.current;
   }
@@ -130,11 +145,9 @@ export function SidePanel({ reload, onOrder }: Props) {
       confirmation_id: bill.confirmation_id,
       confirmed_over_limit: askAgain,
     });
-    if (!placed) setCart(await load<Cart>("/api/cart")); // a friend may have changed it
-    if (placed) {
-      setCart(null);
-      await loadOrders();
-    }
+    // Refused, or no answer: a friend changed the cart, or the order did go through
+    setCart(placed ? null : await load<Cart>("/api/cart"));
+    await loadOrders();
     setBill(null);
     setAskAgain(false);
     setBusy("");
