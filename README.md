@@ -146,14 +146,26 @@ The sample file has 40 requests but only 13 different texts, used with different
 
 ## AI usage log
 
-I used AI heavily in this project.
+I built this project with Claude Code as my coding partner. It wrote most of the code. I decided what to build, added the code step by step, ran it, used the app like a customer, and sent back everything that felt wrong.
 
-| Where | How I used AI |
-|---|---|
-| Planning | Claude Code helped me break the brief into steps and choose the stack |
-| Code | Claude Code wrote most of the code. I added it file by file, ran it, and asked questions until I understood it |
-| Design | I chose the yellow theme and asked for the scooter tracking, the order list and night mode. Claude Code researched, wrote and tested them |
-| Debugging | I tested the app and reported problems with screenshots, such as the Stop button also sending a message. Claude Code found the causes and suggested fixes |
-| Testing | Claude Code helped write the unit tests and the eval script, ran the final 40 requests, and tested the live site |
-| Documents | Claude Code drafted this README and ARCHITECTURE.md, and I reviewed them |
-| Inside the app | Genie uses a language model through OpenRouter |
+| Stage | What I did | What Claude Code did |
+|---|---|---|
+| Planning | Brought the brief and worked through it one step at a time | Split it into steps and suggested the stack |
+| Code | Added the code to the project, ran the builds, and made every commit | Wrote most of the code and explained it |
+| Cost | Kept spending low: Gemini for my own testing, and a low-cost model on the live site | Measured the cost of each request |
+| Design | Chose the yellow theme. Asked for the scooter checkpoints, order history, night mode with a water effect, and pop-ups that match the app | Researched, wrote and tested them |
+| Testing | Used the app in two windows and reported problems with screenshots | Found the causes, and wrote the unit tests, the evals and the browser checks |
+| Documents | Asked for changes, such as making this log clearer | Drafted this README and ARCHITECTURE.md |
+| Inside the app | | Genie uses a language model through OpenRouter |
+
+### Problems I found by using the app
+
+| What I noticed | The cause | The fix |
+|---|---|---|
+| The Stop button also sent my message | React reused one button for Stop and Send | Two separate buttons |
+| Genie stopped answering after my first order | A filter was on the wrong database query | Fixed the query, and now we also test with a user who has already ordered |
+| My first order disappeared when I placed a second one | The page loaded only the latest order | A list of all orders, each with a short number |
+| Login said "Invalid origin" with the right password | Only one web address was trusted | The app now accepts its own address, and still refuses other websites |
+| I had to press the cart buttons again and again | The buttons froze while waiting for the server | The number changes at once, and every click is saved in order |
+| A page stayed on "Finding food near you" | Most likely a dead database connection, because queries had no time limit | Time limits, and a page with a "Try again" button |
+| My friend could not follow our group order | The shared page showed only the cart | Friends now see the order and the live scooter |
