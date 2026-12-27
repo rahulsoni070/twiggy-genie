@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { cartItems, confirmations, orderItems, orders, restaurants } from "@/db/schema";
@@ -171,4 +171,25 @@ export async function cancelOrder(profile: Profile, orderId: string) {
   }
   await db.update(orders).set({ cancelledAt: new Date() }).where(eq(orders.id, order.id));
   return { order_id: order.id, status: "CANCELLED" as const };
+}
+
+export async function pastOrders(profile: Profile) {
+  const recent = await db
+    .select({ id: orders.id, restaurant: restaurants.name })
+    .from(orders)
+    .innerJoin(restaurants, eq(orders.restaurantId, restaurants.id))
+    .where(eq(orders.userId, profile.userId))
+    .orderBy(desc(orders.placedAt))
+    .limit(3);
+  if (recent.length === 0) return [];
+
+  const items = await db
+    .select()
+    .from(orderItems)
+    .where(inArray(orderItems.orderId, recent.map((order) => order.id)));
+  return recent.map((order) => {
+    const dishes = items.filter((item) => item.orderId === order.id);
+    const names = dishes.map((d) => `${d.quantity} x ${d.name} (${d.dishId})`).join(", ");
+    return `${names} from ${order.restaurant}`;
+  });
 }

@@ -25,5 +25,5 @@ export async function saveProfile(form: FormData) {
     .values({ userId: user.id, ...values })
     .onConflictDoUpdate({ target: profiles.userId, set: values });
 
-  redirect("/profile?saved=yes");
+    redirect("/chat");
 }

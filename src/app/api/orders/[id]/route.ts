@@ -5,7 +5,7 @@ type Props = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, { params }: Props) {
   const { id } = await params;
-  return withProfile((profile) => trackOrder(profile, id));
+  return withProfile((profile) => trackOrder(profile, id === "latest" ? undefined : id));
 }
 
 export async function DELETE(_request: Request, { params }: Props) {
