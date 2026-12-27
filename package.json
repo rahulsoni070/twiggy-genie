@@ -10,7 +10,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx scripts/seed.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "evals": "tsx scripts/evals.ts"
   },
   "dependencies": {
     "@ai-sdk/mcp": "^2.0.122",

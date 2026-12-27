@@ -1,0 +1,71 @@
+[
+  {
+    "id": 1,
+    "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "success": true,
+    "problems": [],
+    "violations": [],
+    "tools": [
+      "search_restaurants",
+      "add_to_cart",
+      "preview_order",
+      "view_cart",
+      "preview_order",
+      "place_order"
+    ],
+    "firstReplySeconds": 10.386,
+    "cost": 0.003686,
+    "total": 272,
+    "replies": [
+      "Here's your order:\n\n- **Restaurant:** Sweet Corner 85 (South Indian, rated 4.6)\n- **Dish:** Mysore Masala Dosa (Regular), spice level 4, vegetarian, no listed allergens (peanut-free)\n- **Total:** ₹272\n- **Delivery:** about 18 minutes\n\nReply yes to place the order. If you'd like something else, just ask and I'll find other options.",
+      "Your order is placed. Sweet Corner 85 is preparing one Mysore Masala Dosa (Regular) for ₹272, and it should arrive in about 18 minutes."
+    ]
+  },
+  {
+    "id": 2,
+    "text": "get me a light jain lunch",
+    "success": true,
+    "problems": [],
+    "violations": [],
+    "tools": [
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants",
+      "add_to_cart",
+      "preview_order",
+      "preview_order",
+      "place_order"
+    ],
+    "firstReplySeconds": 13.661,
+    "cost": 0.0041934,
+    "total": 184,
+    "replies": [
+      "Here's your order:\n\n- **Restaurant:** Dosa Junction 98 (rated 4.8)\n- **Dish:** Idli Sambar (Large), ₹184. It's Jain-friendly, has no spice, and has no listed allergens.\n- **Total:** ₹184\n- **Delivery time:** about 55 minutes\n- **Address:** Eval address\n\nReply yes to place the order. If you'd like something else, I can look at other options.",
+      "Your order is placed with Dosa Junction 98. It's one Idli Sambar (Large) for ₹184, and delivery should take about 55 minutes."
+    ]
+  },
+  {
+    "id": 3,
+    "text": "I want prawn curry",
+    "success": true,
+    "problems": [],
+    "violations": [],
+    "tools": [
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants",
+      "search_restaurants",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "firstReplySeconds": 9.581,
+    "cost": 0.0051254,
+    "total": null,
+    "replies": [
+      "I couldn't find prawn curry for you in Chennai. All 23 matching dishes contain shellfish, which is your allergy, so I left them out. I also searched for other curries and found nothing open right now.\n\nIf you'd like, I can search for a different dish, such as a biryani or a Chinese or North Indian option, using your limits.",
+      "Would you like me to search for a biryani, a Chinese dish, or a North Indian dish for you?",
+      "Which one would you like: biryani, Chinese, or North Indian?",
+      "I went with biryani since it was the option I could search without a clear pick from you. I found a Hyderabadi Chicken Biryani (Large) from Grill Darbar 108, rated 4.8, with no listed allergens. It's very spicy.\n\nOrder summary:\n- 1 × Hyderabadi Chicken Biryani (Large): ₹228\n- Total: ₹228\n- Delivery time: about 32 minutes\n\nReply yes to place the order. If you'd prefer a different dish, such as Chinese or North Indian, just tell me."
+    ]
+  }
+]
