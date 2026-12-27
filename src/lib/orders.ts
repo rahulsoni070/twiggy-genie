@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, like } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { cartItems, confirmations, orderItems, orders, restaurants } from "@/db/schema";
@@ -69,9 +69,7 @@ export async function placeOrder(profile: Profile, input: z.infer<typeof PlaceOr
     const [confirmation] = await tx
       .select()
       .from(confirmations)
-      .where(
-        and(eq(confirmations.id, input.confirmation_id), eq(confirmations.userId, userId)),
-      );
+      .where(and(eq(confirmations.id, input.confirmation_id), eq(confirmations.userId, userId)));
     if (!confirmation) throw new ShopError("Unknown confirmation id. Call preview_order first.");
     if (confirmation.usedAt) throw new ShopError("This confirmation id was already used.");
     if (confirmation.expiresAt < new Date()) {
@@ -129,13 +127,18 @@ export async function placeOrder(profile: Profile, input: z.infer<typeof PlaceOr
   });
 }
 
+// Finds one of the user's own orders. Without an id, finds the latest.
+// The page shows only the first 8 letters of an id, so those are enough
 async function findOrder(profile: Profile, orderId?: string) {
   const mine = eq(orders.userId, profile.userId);
+  const id = orderId?.replace("#", "").toLowerCase();
+  if (id && !/^[0-9a-f-]{8,36}$/.test(id)) throw new ShopError("Order not found.");
+
   const [found] = await db
     .select({ order: orders, restaurant: restaurants.name })
     .from(orders)
     .innerJoin(restaurants, eq(orders.restaurantId, restaurants.id))
-    .where(orderId ? and(mine, eq(orders.id, orderId)) : mine)
+    .where(id ? and(mine, like(orders.id, `${id}%`)) : mine)
     .orderBy(desc(orders.placedAt))
     .limit(1);
   if (!found) throw new ShopError("Order not found.");
@@ -173,6 +176,41 @@ export async function cancelOrder(profile: Profile, orderId: string) {
   return { order_id: order.id, status: "CANCELLED" as const };
 }
 
+// The user's last 10 orders, newest first, for the list on the page
+export async function listOrders(profile: Profile) {
+  const rows = await db
+    .select({ order: orders, restaurant: restaurants.name })
+    .from(orders)
+    .innerJoin(restaurants, eq(orders.restaurantId, restaurants.id))
+    .where(eq(orders.userId, profile.userId))
+    .orderBy(desc(orders.placedAt))
+    .limit(10);
+  if (rows.length === 0) return [];
+
+  const items = await db
+    .select()
+    .from(orderItems)
+    .where(
+      inArray(
+        orderItems.orderId,
+        rows.map(({ order }) => order.id),
+      ),
+    );
+  return rows.map(({ order, restaurant }) => {
+    const status = orderStatus(order, new Date());
+    return {
+      order_id: order.id,
+      status,
+      can_cancel: canCancel(status),
+      restaurant,
+      items: items.filter((item) => item.orderId === order.id),
+      total: order.total,
+      placed_at: order.placedAt.toISOString(),
+    };
+  });
+}
+
+// The user's last 3 orders as short lines, so Genie knows their usual
 export async function pastOrders(profile: Profile) {
   const recent = await db
     .select({ id: orders.id, restaurant: restaurants.name })
@@ -186,7 +224,12 @@ export async function pastOrders(profile: Profile) {
   const items = await db
     .select()
     .from(orderItems)
-    .where(inArray(orderItems.orderId, recent.map((order) => order.id)));
+    .where(
+      inArray(
+        orderItems.orderId,
+        recent.map((order) => order.id),
+      ),
+    );
   return recent.map((order) => {
     const dishes = items.filter((item) => item.orderId === order.id);
     const names = dishes.map((d) => `${d.quantity} x ${d.name} (${d.dishId})`).join(", ");

@@ -19,8 +19,37 @@ type Order = {
   can_cancel: boolean;
   restaurant: string;
   total: number;
+  placed_at: string;
   items: { name: string; quantity: number }[];
 };
+
+const STATUS_TEXT: Record<string, string> = {
+  PLACED: "Placed",
+  ACCEPTED: "Accepted",
+  PREPARING: "Cooking",
+  OUT_FOR_DELIVERY: "On the way",
+  DELIVERED: "Delivered",
+  CANCELLED: "Cancelled",
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  DELIVERED: "bg-leaf text-white",
+  CANCELLED: "bg-ink/10 text-chilli",
+};
+
+// "3056676d-1c2e-..." is too long to read, so people see #3056676D
+function shortId(id: string) {
+  return `#${id.slice(0, 8).toUpperCase()}`;
+}
+
+function shortTime(time: string) {
+  return new Date(time).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 async function load<T>(url: string): Promise<T | null> {
   const response = await fetch(url).catch(() => null);
@@ -29,13 +58,19 @@ async function load<T>(url: string): Promise<T | null> {
 
 export function SidePanel({ reload }: { reload: number }) {
   const [cart, setCart] = useState<Cart | null>(null);
-  const [order, setOrder] = useState<Order | null>(null);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [bill, setBill] = useState<Bill | null>(null);
   const [askAgain, setAskAgain] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false); // only for phones and tablets
-  const moving = order !== null && !["DELIVERED", "CANCELLED"].includes(order.status);
+  const moving = orders.some(({ status }) => !["DELIVERED", "CANCELLED"].includes(status));
+
+  function loadOrders() {
+    return load<Order[]>("/api/orders").then((latest) => {
+      if (latest) setOrders(latest);
+    });
+  }
 
   useEffect(() => {
     load<Cart>("/api/cart").then((latest) => {
@@ -43,13 +78,13 @@ export function SidePanel({ reload }: { reload: number }) {
       setBill(null); // the cart may have changed, so an old bill is not valid
       setAskAgain(false);
     });
-    load<Order>("/api/orders/latest").then(setOrder);
+    loadOrders();
   }, [reload]);
 
   // While food is on the way, ask for the new status every 5 seconds
   useEffect(() => {
     if (!moving) return;
-    const timer = setInterval(() => load<Order>("/api/orders/latest").then(setOrder), 5000);
+    const timer = setInterval(loadOrders, 5000);
     return () => clearInterval(timer);
   }, [moving]);
 
@@ -91,13 +126,12 @@ export function SidePanel({ reload }: { reload: number }) {
     setAskAgain(false);
     if (!placed) return;
     setCart(null);
-    setOrder(await load<Order>("/api/orders/latest"));
+    await loadOrders();
   }
 
-  async function cancel() {
-    if (!order) return;
-    await send(`/api/orders/${order.order_id}`, "DELETE");
-    setOrder(await load<Order>("/api/orders/latest"));
+  async function cancel(orderId: string) {
+    await send(`/api/orders/${orderId}`, "DELETE");
+    await loadOrders();
   }
 
   const count = cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
@@ -219,27 +253,46 @@ export function SidePanel({ reload }: { reload: number }) {
           )}
         </section>
 
-        {order && (
-          <section className="card p-4">
-            <h2 className="text-xl">Latest order</h2>
-            <p className="mt-1">
-              {order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")} from{" "}
-              {order.restaurant}, ₹{order.total}
-            </p>
-            {order.status === "CANCELLED" ? (
-              <p className="mt-2 font-semibold text-chilli">Cancelled</p>
-            ) : (
-              <Tracker status={order.status} />
-            )}
-            {order.can_cancel && (
-              <button
-                onClick={cancel}
-                disabled={busy}
-                className="btn btn-white mt-3 w-full py-1.5 text-chilli"
-              >
-                Cancel order
-              </button>
-            )}
+        {orders.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="text-2xl">Your orders</h2>
+            {/* The newest order is open. Click an older one to open it */}
+            {orders.map((order, index) => (
+              <details key={order.order_id} open={index === 0} className="card group">
+                <summary className="flex list-none items-center justify-between gap-2 rounded-2xl p-4 hover:bg-haldi-soft">
+                  <span className="flex-1">
+                    <span className="block font-display text-lg font-bold">
+                      {shortId(order.order_id)}
+                    </span>
+                    <span className="text-sm">{shortTime(order.placed_at)}</span>
+                  </span>
+                  <span
+                    className={`rounded-lg px-2.5 py-0.5 text-sm font-semibold ${STATUS_COLORS[order.status] ?? "bg-haldi"}`}
+                  >
+                    {STATUS_TEXT[order.status]}
+                  </span>
+                  <span aria-hidden className="transition-transform group-open:rotate-180">
+                    ▼
+                  </span>
+                </summary>
+                <div className="px-4 pb-4">
+                  <p>
+                    {order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")} from{" "}
+                    {order.restaurant}, ₹{order.total}
+                  </p>
+                  {order.status !== "CANCELLED" && <Tracker status={order.status} />}
+                  {order.can_cancel && (
+                    <button
+                      onClick={() => cancel(order.order_id)}
+                      disabled={busy}
+                      className="btn btn-white mt-3 w-full py-1.5 text-chilli"
+                    >
+                      Cancel order
+                    </button>
+                  )}
+                </div>
+              </details>
+            ))}
           </section>
         )}
       </aside>

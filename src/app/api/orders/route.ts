@@ -1,5 +1,9 @@
 import { withProfile } from "@/lib/api";
-import { PlaceOrder, placeOrder } from "@/lib/orders";
+import { listOrders, PlaceOrder, placeOrder } from "@/lib/orders";
+
+export async function GET() {
+  return withProfile(listOrders);
+}
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
