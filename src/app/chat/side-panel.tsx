@@ -34,6 +34,7 @@ export function SidePanel({ reload }: { reload: number }) {
   const [askAgain, setAskAgain] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false); // only for phones and tablets
   const moving = order !== null && !["DELIVERED", "CANCELLED"].includes(order.status);
 
   useEffect(() => {
@@ -99,116 +100,149 @@ export function SidePanel({ reload }: { reload: number }) {
     setOrder(await load<Order>("/api/orders/latest"));
   }
 
+  const count = cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
   const smallButton =
-    "size-8 rounded-lg border-2 border-ink bg-haldi font-bold hover:bg-white disabled:opacity-40";
+    "size-9 rounded-lg border-2 border-ink bg-haldi font-bold hover:bg-white disabled:opacity-40";
 
   return (
-    <aside className="max-h-[42dvh] space-y-6 overflow-y-auto border-ink bg-haldi p-4 max-md:border-t-2 md:max-h-none md:border-x-2">
-      <section className="bill">
-        <h2 className="mb-3 text-center text-2xl">Your bill</h2>
-        {!cart?.restaurant ? (
-          <p className="text-center">Nothing here yet. Add a dish, or ask Genie.</p>
-        ) : (
-          <div className="space-y-3">
-            <p className="border-y-2 border-dashed border-ink/40 py-1 text-center font-semibold">
-              {cart.restaurant.name}
-            </p>
-            {cart.items.map((item) => (
-              <div key={item.dish_id}>
-                <p className="font-semibold">{item.name}</p>
-                <div className="mt-1 flex items-center gap-2">
-                  <button
-                    onClick={() => setQuantity(item.dish_id, item.quantity - 1)}
-                    disabled={busy || bill !== null}
-                    aria-label={`One less ${item.name}`}
-                    className={smallButton}
-                  >
-                    −
-                  </button>
-                  <span className="w-6 text-center">{item.quantity}</span>
-                  <button
-                    onClick={() => setQuantity(item.dish_id, item.quantity + 1)}
-                    disabled={busy || bill !== null}
-                    aria-label={`One more ${item.name}`}
-                    className={smallButton}
-                  >
-                    +
-                  </button>
-                  <span className="ml-auto">₹{item.subtotal}</span>
-                </div>
-              </div>
-            ))}
-            <p className="flex justify-between border-t-2 border-dashed border-ink/40 pt-2 font-display text-2xl font-extrabold">
-              <span>Total</span>
-              <span>₹{cart.total}</span>
-            </p>
-            <p>Arrives in about {cart.eta_minutes} minutes</p>
-            {cart.warning && <p className="font-semibold text-chilli">{cart.warning}</p>}
+    <>
+      {/* On a laptop the cart is always open. On a phone or tablet this button opens it */}
+      <button
+        onClick={() => setOpen(true)}
+        className={`btn mx-4 mb-4 justify-between py-3 text-lg lg:hidden ${count ? "btn-green" : ""}`}
+      >
+        <span>🛒 {count ? `${count} in cart, ₹${cart?.total}` : "Cart is empty"}</span>
+        <span>{count ? "View cart" : moving ? "🛵 Track order" : "Open"}</span>
+      </button>
+      {open && (
+        <button
+          onClick={() => setOpen(false)}
+          aria-label="Close the cart"
+          className="fixed inset-0 z-20 bg-ink/60 lg:hidden"
+        />
+      )}
 
-            {!bill ? (
-              <button
-                onClick={async () => setBill(await send<Bill>("/api/orders/preview", "POST"))}
-                disabled={busy}
-                className="btn w-full py-3"
-              >
-                Review order
-              </button>
-            ) : (
-              <div className="space-y-3">
-                <p>
-                  Deliver to {bill.address}. Pay ₹{bill.total} on delivery.
-                </p>
-                {askAgain && (
-                  <p role="alert" className="font-semibold text-chilli">
-                    {bill.warning}. Are you sure?
-                  </p>
-                )}
-                <button onClick={placeOrder} disabled={busy} className="btn btn-green w-full py-3">
-                  {askAgain ? "Yes, I am sure" : `Place order for ₹${bill.total}`}
-                </button>
-                <button
-                  onClick={() => {
-                    setBill(null);
-                    setAskAgain(false);
-                  }}
-                  className="w-full font-semibold underline hover:text-chilli"
-                >
-                  Change the bill
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-        {error && (
-          <p role="alert" className="mt-3 font-semibold text-chilli">
-            {error}
-          </p>
-        )}
-      </section>
-
-      {order && (
-        <section className="card p-4">
-          <h2 className="text-xl">Latest order</h2>
-          <p className="mt-1">
-            {order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")} from{" "}
-            {order.restaurant}, ₹{order.total}
-          </p>
-          {order.status === "CANCELLED" ? (
-            <p className="mt-2 font-semibold text-chilli">Cancelled</p>
+      <aside
+        className={`space-y-6 overflow-y-auto border-ink bg-haldi p-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:mx-auto max-lg:max-h-[88dvh] max-lg:max-w-lg max-lg:rounded-t-3xl max-lg:border-2 lg:border-x-2 ${
+          open ? "" : "max-lg:hidden"
+        }`}
+      >
+        <button
+          onClick={() => setOpen(false)}
+          className="btn btn-white mx-auto flex px-4 py-1 lg:hidden"
+        >
+          ✕ Close
+        </button>
+        <section className="bill">
+          <h2 className="mb-3 text-center text-2xl">Your cart</h2>
+          {!cart?.restaurant ? (
+            <p className="text-center">Nothing here yet. Add a dish, or ask Genie.</p>
           ) : (
-            <Tracker status={order.status} />
+            <div className="space-y-3">
+              <p className="border-y-2 border-dashed border-ink/40 py-1 text-center font-semibold">
+                {cart.restaurant.name}
+              </p>
+              {cart.items.map((item) => (
+                <div key={item.dish_id}>
+                  <p className="font-semibold">{item.name}</p>
+                  <div className="mt-1 flex items-center gap-2">
+                    <button
+                      onClick={() => setQuantity(item.dish_id, item.quantity - 1)}
+                      disabled={busy || bill !== null}
+                      aria-label={`One less ${item.name}`}
+                      className={smallButton}
+                    >
+                      −
+                    </button>
+                    <span className="w-6 text-center">{item.quantity}</span>
+                    <button
+                      onClick={() => setQuantity(item.dish_id, item.quantity + 1)}
+                      disabled={busy || bill !== null}
+                      aria-label={`One more ${item.name}`}
+                      className={smallButton}
+                    >
+                      +
+                    </button>
+                    <span className="ml-auto">₹{item.subtotal}</span>
+                  </div>
+                </div>
+              ))}
+              <p className="flex justify-between border-t-2 border-dashed border-ink/40 pt-2 font-display text-2xl font-extrabold">
+                <span>Total</span>
+                <span>₹{cart.total}</span>
+              </p>
+              <p>Arrives in about {cart.eta_minutes} minutes</p>
+              {cart.warning && <p className="font-semibold text-chilli">{cart.warning}</p>}
+
+              {!bill ? (
+                <button
+                  onClick={async () => setBill(await send<Bill>("/api/orders/preview", "POST"))}
+                  disabled={busy}
+                  className="btn w-full py-3"
+                >
+                  Review order
+                </button>
+              ) : (
+                <div className="space-y-3">
+                  <p>
+                    Deliver to {bill.address}. Pay ₹{bill.total} on delivery.
+                  </p>
+                  {askAgain && (
+                    <p role="alert" className="font-semibold text-chilli">
+                      {bill.warning}. Are you sure?
+                    </p>
+                  )}
+                  <button
+                    onClick={placeOrder}
+                    disabled={busy}
+                    className="btn btn-green w-full py-3"
+                  >
+                    {askAgain ? "Yes, I am sure" : `Place order for ₹${bill.total}`}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setBill(null);
+                      setAskAgain(false);
+                    }}
+                    className="w-full font-semibold underline hover:text-chilli"
+                  >
+                    Change the bill
+                  </button>
+                </div>
+              )}
+            </div>
           )}
-          {order.can_cancel && (
-            <button
-              onClick={cancel}
-              disabled={busy}
-              className="btn btn-white mt-3 w-full py-1.5 text-chilli"
-            >
-              Cancel order
-            </button>
+          {error && (
+            <p role="alert" className="mt-3 font-semibold text-chilli">
+              {error}
+            </p>
           )}
         </section>
-      )}
-    </aside>
+
+        {order && (
+          <section className="card p-4">
+            <h2 className="text-xl">Latest order</h2>
+            <p className="mt-1">
+              {order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")} from{" "}
+              {order.restaurant}, ₹{order.total}
+            </p>
+            {order.status === "CANCELLED" ? (
+              <p className="mt-2 font-semibold text-chilli">Cancelled</p>
+            ) : (
+              <Tracker status={order.status} />
+            )}
+            {order.can_cancel && (
+              <button
+                onClick={cancel}
+                disabled={busy}
+                className="btn btn-white mt-3 w-full py-1.5 text-chilli"
+              >
+                Cancel order
+              </button>
+            )}
+          </section>
+        )}
+      </aside>
+    </>
   );
 }

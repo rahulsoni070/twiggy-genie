@@ -3,26 +3,28 @@
 import { useChat } from "@ai-sdk/react";
 import { getToolName, isToolUIPart } from "ai";
 import { useEffect, useRef, useState } from "react";
-import { MicButton, speak, stopSpeaking } from "./mic-button";
+import { MicButton, speak, stopSpeaking, VoiceBars } from "./mic-button";
 import { SidePanel } from "./side-panel";
 import { ToolStep } from "./tool-step";
 
 const IDEAS = [
-  "Something spicy under ₹300 in 30 minutes",
-  "Mujhe kuch halka khana hai",
-  "Order my usual",
+  { icon: "🌶️", text: "Something spicy under ₹300 in 30 minutes" },
+  { icon: "🥗", text: "Mujhe kuch halka khana hai" },
+  { icon: "⭐", text: "Order my usual" },
 ];
 
 export function Chat({ name }: { name: string }) {
   const [text, setText] = useState("");
   const [slow, setSlow] = useState(false);
   const [voiceProblem, setVoiceProblem] = useState("");
+  const [speaking, setSpeaking] = useState(false);
   const usedVoice = useRef(false);
   const { messages, setMessages, sendMessage, regenerate, status, stop, error } = useChat({
     // If the user spoke, Genie answers aloud too
     onFinish: ({ message, isAbort, isError }) => {
       if (!usedVoice.current || isAbort || isError) return;
-      speak(message.parts.map((part) => (part.type === "text" ? part.text : "")).join(" "));
+      const reply = message.parts.map((part) => (part.type === "text" ? part.text : "")).join(" ");
+      speak(reply, setSpeaking);
     },
   });
   const bottom = useRef<HTMLDivElement>(null);
@@ -78,17 +80,22 @@ export function Chat({ name }: { name: string }) {
     !JSON.stringify(lastTool.output ?? "").includes("order_id");
 
   return (
-    <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-rows-[1fr_auto] md:grid-cols-[1fr_340px] md:grid-rows-1">
+    <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-rows-[1fr_auto] lg:grid-cols-[1fr_360px] lg:grid-rows-1">
       <main className="flex min-h-0 min-w-0 flex-col p-4">
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-4" aria-live="polite">
           {messages.length === 0 && (
             <div className="py-6">
               <p className="text-7xl">🧞</p>
               <h1 className="mt-4 text-4xl">Hi {name}! What would you like to eat?</h1>
-              <div className="mt-6 flex flex-wrap gap-4">
+              <div className="mt-6 grid gap-4 sm:grid-cols-3">
                 {IDEAS.map((idea) => (
-                  <button key={idea} onClick={() => send(idea)} className="btn btn-white">
-                    {idea}
+                  <button
+                    key={idea.text}
+                    onClick={() => send(idea.text)}
+                    className="btn btn-white justify-start gap-3 text-left sm:flex-col sm:items-start sm:p-5"
+                  >
+                    <span className="text-3xl">{idea.icon}</span>
+                    {idea.text}
                   </button>
                 ))}
               </div>
@@ -148,8 +155,18 @@ export function Chat({ name }: { name: string }) {
           <div ref={bottom} />
         </div>
 
+        {speaking && (
+          <div className="mb-3 flex items-center gap-3 rounded-2xl bg-ink px-4 py-2 text-white">
+            <VoiceBars />
+            <p className="flex-1">Genie is speaking</p>
+            <button onClick={stopSpeaking} className="font-semibold underline hover:text-haldi">
+              Stop voice
+            </button>
+          </div>
+        )}
+
         <form
-          className="flex gap-2 pb-1"
+          className="relative mb-1 flex items-center gap-1 rounded-2xl border-2 border-ink bg-white p-1.5 shadow-[0_4px_0_var(--color-ink)]"
           onSubmit={(event) => {
             event.preventDefault();
             send(text);
@@ -161,7 +178,7 @@ export function Chat({ name }: { name: string }) {
             maxLength={500}
             aria-label="Message to Genie"
             placeholder="Tell Genie what you want to eat"
-            className="field min-w-0 flex-1"
+            className="min-w-0 flex-1 rounded-xl px-3 py-2.5"
           />
           <MicButton
             disabled={busy}
@@ -170,11 +187,11 @@ export function Chat({ name }: { name: string }) {
           />
           {/* The keys make React build a new button. Without them, one click on Stop also sends */}
           {busy ? (
-            <button key="stop" type="button" onClick={cancel} className="btn btn-white">
+            <button key="stop" type="button" onClick={cancel} className="btn btn-white py-2.5">
               Stop
             </button>
           ) : (
-            <button key="send" className="btn btn-red">
+            <button key="send" className="btn btn-red py-2.5">
               Send
             </button>
           )}

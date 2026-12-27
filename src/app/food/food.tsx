@@ -77,7 +77,7 @@ export function Food({ city, facts, startCuisine }: Props) {
       body: JSON.stringify({ dish_id: dish.dish_id, replace_cart: replaceCart }),
     });
     if (response.ok) {
-      setMessage(`${dish.name} added to your bill`);
+      setMessage(`${dish.name} added to your cart`);
       setCartChanges((count) => count + 1);
       return;
     }
@@ -91,7 +91,7 @@ export function Food({ city, facts, startCuisine }: Props) {
   }
 
   return (
-    <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-rows-[1fr_auto] md:grid-cols-[1fr_340px] md:grid-rows-1">
+    <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-rows-[1fr_auto] lg:grid-cols-[1fr_360px] lg:grid-rows-1">
       <main className="min-h-0 min-w-0 space-y-5 overflow-y-auto p-4 pb-10">
         <div>
           <h1 className="text-4xl">Hungry in {city}?</h1>
@@ -214,7 +214,7 @@ export function Food({ city, facts, startCuisine }: Props) {
 
       <p
         role="status"
-        className={`fixed top-20 left-1/2 z-10 -translate-x-1/2 rounded-xl bg-ink px-5 py-3 font-semibold text-haldi transition-opacity ${
+        className={`fixed left-1/2 z-10 w-max max-w-[90vw] max-lg:bottom-24 lg:top-20 -translate-x-1/2 rounded-xl bg-ink px-5 py-3 font-semibold text-haldi transition-opacity ${
           message ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       >

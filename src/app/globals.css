@@ -184,3 +184,28 @@
     animation: none !important;
   }
 }
+/* Bars that move like a voice */
+.voice-bars {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 1.75rem;
+}
+.voice-bars span {
+  width: 4px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--color-haldi);
+  animation: voice 0.5s ease-in-out infinite alternate;
+}
+.voice-bars span:nth-child(even) {
+  animation-delay: -0.35s;
+}
+.voice-bars span:nth-child(3) {
+  animation-delay: -0.15s;
+}
+@keyframes voice {
+  from {
+    transform: scaleY(0.2);
+  }
+}
